@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>工程测量计费工具</title>
+<style>
+/* ===== 基础 ===== */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ink:#17233a;--muted:#65738a;--line:#dde5f0;--surface:#fff;--page:#f4f7fb;--blue:#2368d9;
+      --blue-soft:#edf4ff;--green:#16794a;--orange:#b76400;--red:#bd3e36}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:var(--page);color:var(--ink);font-size:13px;min-height:100vh}
+button{font-family:inherit}
+
+/* ===== 顶栏 ===== */
+.hd{background:linear-gradient(115deg,#143c7d,#2476dd);padding:15px max(22px,calc((100vw - 1560px)/2));
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;
+    box-shadow:0 3px 14px rgba(22,60,122,.18)}
+.hd h1{font-size:21px;letter-spacing:.5px;color:#fff}
+.hd .sub{font-size:12px;color:#dceaff;margin-top:5px}
+.hd .tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.hd .tools .lb{font-size:12px;color:#dceaff}
+
+/* ===== 按钮 ===== */
+.btn{background:#fff;color:#3c4e67;border:1px solid #cbd7e7;padding:7px 11px;border-radius:6px;
+     cursor:pointer;font-size:12px;white-space:nowrap}
+.btn:hover{border-color:#86aae3;background:var(--blue-soft);color:#174fba}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.p:hover{background:#1858bd;color:#fff}
+.btn.g{background:var(--green);border-color:var(--green);color:#fff}
+.btn.g:hover{background:#10663c;color:#fff}
+.btn.r{background:#fff4f3;border-color:#f1bbb7;color:var(--red)}
+.btn.r:hover{background:#fee2e0;color:#a52e27}
+.btn.sm{padding:4px 8px;font-size:11px}
+
+/* ===== 布局 ===== */
+.wrap{max-width:1560px;margin:0 auto;padding:16px;display:flex;gap:16px;align-items:flex-start}
+.left{background:var(--surface);width:430px;flex-shrink:0;padding:18px;border:1px solid var(--line);
+      border-radius:12px;box-shadow:0 3px 12px rgba(25,50,90,.05);max-height:calc(100vh - 120px);overflow-y:auto}
+.right{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;
+       box-shadow:0 3px 12px rgba(25,50,90,.05);overflow:hidden;display:flex;flex-direction:column}
+
+.sec{margin-bottom:18px}
+.sec h3{font-size:13px;color:#1e4f9e;margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:7px;margin:7px 0;font-size:12px;flex-wrap:wrap}
+.row .lb{min-width:104px;color:var(--muted);font-size:12px;flex-shrink:0}
+input[type=text],input[type=number],select{background:#fff;color:var(--ink);border:1px solid #cbd7e7;
+  border-radius:6px;padding:6px 8px;font-size:12px;width:96px;font-family:inherit}
+input[type=text]{width:190px}
+input:focus,select:focus{outline:3px solid rgba(35,104,217,.12);border-color:var(--blue)}
+.hint{color:var(--muted);font-size:11px}
+.pill{background:#eef3fa;border:1px solid #d5e2f3;color:#456;border-radius:10px;padding:1px 7px;font-size:10px}
+
+/* ===== 方案管理 ===== */
+.scheme{background:#f7faff;border:1px solid #dbe7f7;border-radius:8px;padding:10px;margin-bottom:10px}
+.scheme .t{font-size:11px;color:var(--muted);margin-bottom:6px}
+
+/* ===== 系数 chips ===== */
+.chip{display:inline-flex;align-items:center;gap:4px;background:#f7faff;border:1px solid #cbdcf5;border-radius:14px;
+      padding:4px 8px;font-size:11px;color:#52647d;cursor:pointer;margin:3px 3px 3px 0}
+.chip:hover{color:#174fba;border-color:#6f9ee3;background:var(--blue-soft)}
+.chip b{color:var(--blue)}
+.chip .mark{font-size:9px;border-radius:3px;padding:0 3px}
+.mark.ok{color:var(--green);background:#e9f8ee}
+.mark.chk{color:var(--orange);background:#fff5e6}
+
+/* ===== 困难程度 ===== */
+#diffPanel{background:#f8fbff;border:1px solid #cfe0f7;border-radius:8px;padding:10px;margin-top:7px;font-size:11px}
+#diffPanel.hide{display:none}
+.diffhd,.dfdesc{color:var(--muted);font-size:11px}
+.diffhd{line-height:1.7;margin-bottom:6px}
+.diffline{display:flex;align-items:flex-start;gap:6px;padding:6px 0;border-bottom:1px dashed #d9e4f1;flex-wrap:wrap}
+.dflb{min-width:56px;color:#1e5cb8;font-weight:bold;line-height:20px;flex-shrink:0}
+.dfopt{background:#fff;border:1px solid #cbd7e7;border-radius:10px;padding:3px 8px;font-size:10px;cursor:pointer;color:var(--muted)}
+.dfopt.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.diffres{margin:7px 0;font-size:12px}
+.diffres b{color:var(--blue)}
+.diffres b.bigr{color:var(--green);font-size:14px}
+.diffacts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+
+/* ===== 计费项列表 ===== */
+.cat{background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:7px;overflow:hidden}
+.cat .ch{display:flex;align-items:center;gap:6px;padding:9px 10px;cursor:pointer;background:#fafcff;font-size:12px}
+.cat .ch:hover{background:var(--blue-soft)}
+.cat .ch .nm{flex:1;font-weight:bold;color:#284467}
+.cat .ch .cnt{font-size:10px;color:var(--muted)}
+.cat .ch .arw{font-size:10px;color:#6c88ae;transition:transform .15s}
+.cat.open .ch .arw{transform:rotate(90deg)}
+.cat-act{border:1px solid #cbd7e7;background:#fff;color:#436080;border-radius:5px;padding:3px 6px;font-size:10px;cursor:pointer;white-space:nowrap}
+.cat-act:hover{border-color:#6f9ee3;background:var(--blue-soft);color:#174fba}
+.cat .bd{display:none;padding:6px 8px}
+.cat.open .bd{display:block}
+.it{display:flex;align-items:center;gap:5px;padding:3px 4px;border-radius:4px;font-size:11px}
+.it:hover{background:var(--blue-soft)}
+.it input[type=checkbox]{accent-color:var(--blue);cursor:pointer;flex-shrink:0}
+.it .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .un{color:var(--muted);font-size:10px;flex-shrink:0}
+.it input[type=number].rate{width:70px;padding:2px 4px;font-size:11px;text-align:right}
+.it select.cls{width:52px;padding:2px 2px;font-size:10px}
+
+/* ===== 标签页 ===== */
+.tabs{display:flex;gap:4px;padding:12px 16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tab{padding:8px 18px;background:transparent;border:0;border-bottom:3px solid transparent;cursor:pointer;
+     font-size:13px;color:var(--muted)}
+.tab.on{color:var(--blue);font-weight:bold;border-bottom-color:var(--blue)}
+.pane{padding:16px;display:flex;flex-direction:column;min-height:0}
+.pane.hide{display:none}
+.strip{display:flex;flex-wrap:wrap;gap:8px;background:#f7faff;border:1px solid #dce8f7;border-radius:6px;
+       padding:8px 10px;margin:0 0 10px;font-size:11px;color:var(--muted)}
+.totline{display:flex;justify-content:flex-end;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+
+/* ===== 测量收费表 ===== */
+#feeSheet{background:#fff;border:1px solid #c9d6e6;border-radius:6px;padding:10px 12px;overflow:auto}
+#feeSheet .sheet-title{font-family:"宋体",serif;font-size:16px;font-weight:bold;text-align:center;
+  padding:4px 0 6px;letter-spacing:1px}
+#feeSheet .sheet-note{font-family:"宋体",serif;font-size:11px;padding:0 0 6px}
+table.fee{width:100%;border-collapse:collapse;font-family:"宋体",serif;font-size:12px;table-layout:fixed}
+table.fee th,table.fee td{border:1px solid #7f8fa6;padding:3px 4px;text-align:center;vertical-align:middle;
+  word-break:break-all;line-height:1.35}
+table.fee thead th{background:#eef3fa;font-weight:bold;border-top:2px double #7f8fa6;white-space:nowrap}
+table.fee td.l{text-align:left}
+table.fee td.n{text-align:right;font-family:Consolas,"Courier New",monospace}
+table.fee tr.grp td{background:#f7faff;font-weight:bold}
+table.fee td.grp-label{text-align:left;font-weight:bold}
+table.fee tr.sum td{background:#eef7f1}
+table.fee tr.final td{background:#f7faff}
+table.fee tr.grand td{background:#eef3fa;font-weight:bold}
+table.fee input{width:100%;border:1px solid transparent;background:transparent;font-family:inherit;font-size:12px;
+  text-align:right;padding:1px 2px;color:var(--ink);border-radius:3px}
+table.fee input:hover{border-color:#cbd7e7;background:#fff}
+table.fee input:focus{outline:none;border-color:var(--blue);background:#fff}
+table.fee td.unit,table.fee td.cls{font-size:11px}
+table.fee .cn{font-size:11px;text-align:left}
+col.w-a{width:7%}col.w-b{width:11%}col.w-c{width:9%}col.w-d{width:8%}
+col.w-e{width:6%}col.w-f{width:10%}col.w-g{width:8%}col.w-h{width:7%}col.w-i{width:11%}col.w-j{width:23%}
+
+/* ===== 合计卡片 ===== */
+.sums{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.card{background:#fafcff;border:1px solid var(--line);border-radius:8px;padding:11px 14px;min-width:150px}
+.card .t{font-size:11px;color:var(--muted)}
+.card .v{font-size:18px;font-weight:bold;color:var(--blue);margin-top:3px}
+.card .v.g{color:var(--green)}
+.card .v.o{color:var(--orange)}
+.card .v.p{color:#7652c4}
+.card .v.big{font-size:22px}
+.cap{font-size:12px;color:var(--muted);margin-top:4px}
+
+/* ===== 方案对比 ===== */
+table.cmp{width:100%;border-collapse:collapse;font-size:12px}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+table.cmp th{background:#f3f7fc;color:#365476;font-weight:bold}
+table.cmp td.l{text-align:left}
+table.cmp tr:hover td{background:#f7faff}
+table.cmp td.best{color:var(--green);font-weight:bold}
+table.cmp td.worst{color:var(--orange)}
+.cmpbox{background:#fafcff;border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:14px}
+.cmpbox h4{font-size:13px;color:#365476;margin-bottom:8px}
+
+/* ===== 图表 / 说明 ===== */
+.charts{display:flex;gap:12px;flex-wrap:wrap}
+.chartbox{background:#fafcff;border:1px solid var(--line);border-radius:8px;padding:12px;flex:1;min-width:300px}
+.chartbox h4{font-size:12px;color:#365476;margin-bottom:6px}
+canvas{width:100%;height:300px;display:block}
+.fm{background:#fafcff;border:1px solid var(--line);border-radius:8px;padding:14px;font-size:12px;line-height:1.9}
+.fm b{color:#365476}
+.fm .eq{color:var(--green);font-family:Consolas,monospace;font-size:13px}
+.fm .note{color:var(--muted);font-size:11px}
+.fm .warn{color:var(--orange)}
+.fm ul{margin:6px 0 6px 18px}
+.fm h4{margin:10px 0 4px;color:#1e4f9e;font-size:13px}
+.ver{font-size:10px;color:#9aa7b8;padding:8px 16px;text-align:right}
+
+/* ===== 打印：只留收费表 ===== */
+@page{size:A3 portrait;margin:6mm}
+@media print{
+  body{background:#fff;color:#000;font-size:11px}
+  .hd,.left,.tabs,.no-print{display:none!important}
+  .wrap{display:block;padding:0;max-width:none}
+  .right{display:block;border:0;box-shadow:none;border-radius:0;overflow:visible}
+  .pane{display:none!important;padding:0}
+  .pane#pane-detail{display:block!important}
+  #feeSheet{border:0;border-radius:0;padding:0;overflow:visible}
+  #feeSheet .sheet-title{font-size:15px}
+  table.fee{font-size:10.5px;page-break-inside:auto}
+  table.fee th,table.fee td{border:1px solid #000;padding:2px 3px}
+  table.fee thead th{background:#e8e8e8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  table.fee tr.grp td,table.fee tr.sum td,table.fee tr.final td,table.fee tr.grand td{
+    background:#f0f0f0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  table.fee input{border:0!important;background:transparent!important;color:#000;font-size:10.5px;padding:0}
+  table.fee tr{page-break-inside:avoid}
+  .sums,.cap{display:none!important}
+}
+@media(max-width:1100px){
+  .wrap{display:block;padding:10px}
+  .left{width:100%;max-height:none;margin-bottom:10px}
+  .hd{padding:13px}
+  .hd h1{font-size:18px}
+}
+</style>
+</head>
+<body>
+<div class="hd">
+  <div>
+    <h1>工程测量计费工具</h1>
+    <div class="sub">2002 工程勘察设计收费标准 · 工程测量 ／ 2022 工程勘察服务成本要素信息｜结果按「测量收费表」版式输出</div>
+  </div>
+  <div class="tools">
+    <button class="btn g" id="btnXlsx">导出 Excel（收费表）</button>
+    <button class="btn p" id="btnPrint">打印收费表</button>
+    <button class="btn" id="btnExport">导出方案 JSON</button>
+    <button class="btn" id="btnImport">导入方案</button>
+    <input type="file" id="fileIn" accept=".json" style="display:none">
+    <button class="btn r" id="btnReset">重置</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- ======================= 左栏 ======================= -->
+  <div class="left">
+    <div class="sec">
+      <h3>方案</h3>
+      <div class="scheme">
+        <div class="t">当前方案（可建多套做比价：不同费率库 / 不同系数）</div>
+        <div class="row">
+          <select id="schemeSel" style="flex:1;width:auto"></select>
+        </div>
+        <div class="row" style="gap:6px">
+          <button class="btn sm" id="btnSchemeNew">＋ 新建</button>
+          <button class="btn sm" id="btnSchemeCopy">⧉ 复制</button>
+          <button class="btn sm" id="btnSchemeRename">✎ 改名</button>
+          <button class="btn sm r" id="btnSchemeDel">✕ 删除</button>
+        </div>
+        <div class="row"><span class="lb">方案名称</span><input type="text" id="schName"></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>项目与费率</h3>
+      <div class="row"><span class="lb">项目名称</span><input type="text" id="prj" placeholder="如：XX道路1:500地形测绘"></div>
+      <div class="row"><span class="lb">费率库</span>
+        <select id="srcSel" style="width:auto">
+          <option value="2002">2002收费标准（工程测量）</option>
+          <option value="2022">2022成本要素信息（参考）</option>
+        </select>
+      </div>
+      <div class="row"><span class="lb">技术工作费比例</span><input type="number" id="techPct" min="0" max="100" step="0.1">
+        <span class="hint">%</span><span class="pill" id="techHint">2002标准：工程测量 22%</span></div>
+      <div class="row"><span class="lb">浮动幅度</span><input type="number" id="floatPct" step="0.5">
+        <span class="hint">%（-20 ~ +20）</span></div>
+      <div class="row"><span class="lb">合同收费比例</span><input type="number" id="contractPct" min="0" max="100" step="1">
+        <span class="hint">%（如 76，100 为不下浮）</span></div>
+    </div>
+
+    <div class="sec">
+      <h3>附加调整系数<span class="hint">（点击追加到本方案已选计费项）</span></h3>
+      <div id="chips"></div>
+      <div class="row" style="margin-top:2px">
+        <button class="btn sm" onclick="toggleDiff()">▧ 困难程度判别（表1.5.2.1/1.5.2.2）</button>
+        <span class="hint" id="diffSug"></span>
+      </div>
+      <div id="diffPanel" class="hide"></div>
+    </div>
+
+    <div class="sec">
+      <h3>计费项选择 <span class="hint" id="selCnt"></span></h3>
+      <div id="cats"></div>
+    </div>
+  </div>
+
+  <!-- ======================= 右栏 ======================= -->
+  <div class="right">
+    <div class="tabs">
+      <button class="tab on" data-p="detail">计费明细（收费表）</button>
+      <button class="tab" data-p="compare">方案对比</button>
+      <button class="tab" data-p="chart">图表分析</button>
+      <button class="tab" data-p="help">计算说明</button>
+    </div>
+
+    <!-- 计费明细 -->
+    <div class="pane" id="pane-detail">
+      <div class="strip no-print">
+        <span>勾选左侧计费项 → 表中直接改「收费基价 / 数量 / 附加系数」→ 实时计算</span>
+        <span id="srcNote"></span>
+      </div>
+      <div id="feeSheet">
+        <div class="sheet-title">工程测量收费基准价计算表</div>
+        <div class="sheet-note" id="sheetNote"></div>
+        <table class="fee">
+          <colgroup>
+            <col class="w-a"><col class="w-b"><col class="w-c"><col class="w-d"><col class="w-e">
+            <col class="w-f"><col class="w-g"><col class="w-h"><col class="w-i"><col class="w-j">
+          </colgroup>
+          <thead>
+            <tr>
+              <th colspan="4">测量测试内容</th>
+              <th>统计单位</th>
+              <th>收费基价（元）</th>
+              <th>数量</th>
+              <th>附加系数</th>
+              <th>小计（元）</th>
+              <th>取费依据</th>
+            </tr>
+          </thead>
+          <tbody id="feeBody"></tbody>
+        </table>
+      </div>
+      <div class="sums no-print">
+        <div class="card"><div class="t">实物工作费小计</div><div class="v" id="sW">0.00</div></div>
+        <div class="card"><div class="t">技术工作费（<span id="sPctLb">22</span>%）</div><div class="v o" id="sT">0.00</div></div>
+        <div class="card"><div class="t">收费基准价</div><div class="v p" id="sB">0.00</div></div>
+        <div class="card"><div class="t">浮动后收费</div><div class="v" id="sF">0.00</div></div>
+        <div class="card"><div class="t">最终收费（合同 <span id="sCLb">100</span>%）</div><div class="v g big" id="sZ">0.00</div></div>
+      </div>
+      <div class="cap" id="capCN"></div>
+      <div class="totline no-print">
+        <button class="btn g" onclick="doXlsx()">导出 Excel（收费表）</button>
+        <button class="btn p" onclick="window.print()">打印收费表</button>
+        <button class="btn" id="btnCopy">复制明细文本</button>
+        <button class="btn r" id="btnClear">清空本方案计费项</button>
+      </div>
+    </div>
+
+    <!-- 方案对比 -->
+    <div class="pane hide" id="pane-compare">
+      <div class="strip"><span>各方案的计费项、费率库、系数、比例互不影响；下表按方案并排比价。</span></div>
+      <div id="cmpWrap"></div>
+    </div>
+
+    <!-- 图表 -->
+    <div class="pane hide" id="pane-chart">
+      <div class="charts">
+        <div class="chartbox"><h4>费用构成（按类别）</h4><canvas id="cvPie" height="300"></canvas></div>
+        <div class="chartbox"><h4>单项费用对比（元）</h4><canvas id="cvBar" height="300"></canvas></div>
+      </div>
+      <div class="strip"><span>鼠标悬停查看明细；图表随明细实时更新。</span></div>
+    </div>
+
+    <!-- 计算说明 -->
+    <div class="pane hide" id="pane-help">
+      <div class="fm" id="helpBody"></div>
+    </div>
+  </div>
+</div>
+<div class="ver no-print">工程测量计费工具 v2.0 · 单文件离线运行 · 结果按「测量收费表」版式输出</div>
+<script>var DATASETS = {
+  "2002": {
+    label: "2002收费标准（工程测量）",
+    note: "控制、地形测量已按第2.2节复核；带⚠的遗留条目须按合同或原表确认",
+    techPct: 22,
+    chips: [
+      {f:0.60, t:"二、三、四等三角（边）不造标", mark:"ok"},
+      {f:0.50, t:"连接原有三角点", mark:"ok"},
+      {f:0.50, t:"房顶标志、墙上水准", mark:"ok"},
+      {f:1.20, t:"三角高程", mark:"ok"},
+      {f:0.60, t:"GPS C/D/E级不造标", mark:"ok"},
+      {f:0.60, t:"建立施工方格网的导线点（基价按四等三角点）", mark:"ok"},
+      {f:0.48, t:"检验施工方格网导线点的稳定性", mark:"ok"},
+      {f:0.70, t:"航测、陆测地形图", mark:"ok"},
+      {f:0.40, t:"汇水面积测量", mark:"ok"},
+      {f:1.30, t:"带状地形测量（图面宽度<20cm）", mark:"ok"},
+      {f:1.10, t:"地形图修测（按实际修测面积计算）", mark:"ok"},
+      {f:1.35, t:"覆盖或隐蔽程度>60%（1.2~1.5）", mark:"chk"},
+      {f:1.60, t:"绘制1:200大样图", mark:"ok"},
+      {f:1.50, t:"数字化测绘", mark:"ok"}
+    ],
+    cats: [
+      {id:"kz", name:"一、控制测量（表2.2-2，元·简单/中等/复杂）", diff:["简单","中等","复杂"], items:[
+        {id:"kz_sj2",  name:"三角（边）·二等", unit:"点", rates:{简单:4263,中等:4842,复杂:6232}, mark:"ok"},
+        {id:"kz_sj3",  name:"三角（边）·三等", unit:"点", rates:{简单:3136,中等:3565,复杂:4584}, mark:"ok"},
+        {id:"kz_sj4",  name:"三角（边）·四等", unit:"点", rates:{简单:2737,中等:3112,复杂:4006}, mark:"ok"},
+        {id:"kz_xsj1", name:"三角（边）·一级", unit:"点", rates:{简单:1096,中等:1244,复杂:1602}, mark:"ok"},
+        {id:"kz_xsj2", name:"三角（边）·二级", unit:"点", rates:{简单:728,中等:829,复杂:1069}, mark:"ok"},
+        {id:"kz_dx1",  name:"导线·一级", unit:"km", rates:{简单:1552,中等:1764,复杂:2269}, mark:"ok"},
+        {id:"kz_dx2",  name:"导线·二级", unit:"km", rates:{简单:1086,中等:1234,复杂:1589}, mark:"ok"},
+        {id:"kz_dx3",  name:"导线·三级", unit:"km", rates:{简单:759,中等:863,复杂:1112}, mark:"ok"},
+        {id:"kz_gps4", name:"GPS·C级", unit:"点", rates:{简单:3727,中等:4274,复杂:5500}, mark:"ok"},
+        {id:"kz_gps1", name:"GPS·D级", unit:"点", rates:{简单:3198,中等:3632,复杂:4671}, mark:"ok"},
+        {id:"kz_gpsE", name:"GPS·E级", unit:"点", rates:{简单:2821,中等:3203,复杂:4123}, mark:"ok"},
+        {id:"kz_sz2", name:"水准·二等", unit:"km", rates:{简单:877,中等:997,复杂:1283}, mark:"ok"},
+        {id:"kz_sz3", name:"水准·三等", unit:"km", rates:{简单:438,中等:500,复杂:643}, mark:"ok"},
+        {id:"kz_sz4", name:"水准·四等", unit:"km", rates:{简单:220,中等:250,复杂:323}, mark:"ok"},
+        {id:"kz_sz5", name:"水准·五等", unit:"km", rates:{简单:167,中等:188,复杂:242}, mark:"ok"}
+      ]},
+      {id:"dx", name:"二、地形测量（表2.2-2，元/km²·简单/中等/复杂）", diff:["简单","中等","复杂"], items:[
+        {id:"dx_500", name:"一般地区·1:500", unit:"km²", rates:{简单:33383,中等:44510,复杂:71216}, mark:"ok"},
+        {id:"dx_1000", name:"一般地区·1:1000", unit:"km²", rates:{简单:15174,中等:20232,复杂:32374}, mark:"ok"},
+        {id:"dx_2000", name:"一般地区·1:2000", unit:"km²", rates:{简单:6676,中等:8901,复杂:14244}, mark:"ok"},
+        {id:"dx_5000", name:"一般地区·1:5000", unit:"km²", rates:{简单:1975,中等:2630,复杂:4210}, mark:"ok"},
+        {id:"dx_10000", name:"一般地区·1:10000", unit:"km²", rates:{简单:1109,中等:1478,复杂:2364}, mark:"ok"}
+      ]},
+      {id:"sy", name:"三、水域测量（表2.1-3，元/km²·困难类别Ⅰ~Ⅴ）", diff:["Ⅰ","Ⅱ","Ⅲ","Ⅳ","Ⅴ"], items:[
+        {id:"sy_500",   name:"1:500",  unit:"km²", rates:{Ⅰ:45000,Ⅱ:53000,Ⅲ:62000,Ⅳ:72000,Ⅴ:84000}, mark:"chk"},
+        {id:"sy_1000",  name:"1:1000", unit:"km²", rates:{Ⅰ:28000,Ⅱ:33000,Ⅲ:39000,Ⅳ:45000,Ⅴ:52000}, mark:"chk"},
+        {id:"sy_2000",  name:"1:2000", unit:"km²", rates:{Ⅰ:17000,Ⅱ:20000,Ⅲ:23500,Ⅳ:27500,Ⅴ:32000}, mark:"chk"},
+        {id:"sy_5000",  name:"1:5000", unit:"km²", rates:{Ⅰ:6000,Ⅱ:7200,Ⅲ:8500,Ⅳ:10000,Ⅴ:11700}, mark:"chk"},
+        {id:"sy_10000", name:"1:10000",unit:"km²", rates:{Ⅰ:3800,Ⅱ:4600,Ⅲ:5400,Ⅳ:6300,Ⅴ:7400}, mark:"chk"}
+      ]},
+      {id:"xl", name:"四、线路测量（表2.1-4，元/km·困难类别Ⅰ~Ⅴ）", diff:["Ⅰ","Ⅱ","Ⅲ","Ⅳ","Ⅴ"], items:[
+        {id:"xl_tl", name:"铁路线路",   unit:"km", rates:{Ⅰ:5000,Ⅱ:6000,Ⅲ:7200,Ⅳ:8500,Ⅴ:10000}, mark:"chk"},
+        {id:"xl_gl", name:"公路线路",   unit:"km", rates:{Ⅰ:4500,Ⅱ:5400,Ⅲ:6500,Ⅳ:7700,Ⅴ:9000}, mark:"chk"},
+        {id:"xl_sd", name:"架空送电线路",unit:"km", rates:{Ⅰ:4000,Ⅱ:4800,Ⅲ:5800,Ⅳ:6900,Ⅴ:8100}, mark:"chk"},
+        {id:"xl_tx", name:"通信线路",   unit:"km", rates:{Ⅰ:3500,Ⅱ:4200,Ⅲ:5000,Ⅳ:6000,Ⅴ:7000}, mark:"chk"}
+      ]},
+      {id:"gx", name:"五、地下管线测量（表2.1-5·困难类别Ⅰ~Ⅴ）", diff:["Ⅰ","Ⅱ","Ⅲ","Ⅳ","Ⅴ"], items:[
+        {id:"gx_tc", name:"地下管线探测",   unit:"km", rates:{Ⅰ:3600,Ⅱ:4600,Ⅲ:5700,Ⅳ:6900,Ⅴ:8300}, mark:"chk"},
+        {id:"gx_jg", name:"地下管线竣工测量",unit:"km", rates:{Ⅰ:3000,Ⅱ:3800,Ⅲ:4700,Ⅳ:5700,Ⅴ:6800}, mark:"chk"},
+        {id:"gx_d",  name:"加测管线点",     unit:"点", rates:{Ⅰ:15,Ⅱ:19,Ⅲ:23,Ⅳ:28,Ⅴ:33}, mark:"chk"}
+      ]},
+      {id:"sg", name:"六、施工测量（表2.1-6）", items:[
+        {id:"sg_fx", name:"建筑物定位放线",     unit:"栋", rate:1500, mark:"chk"},
+        {id:"sg_zx", name:"建筑物施工放线（轴线）",unit:"栋", rate:1000, mark:"chk"},
+        {id:"sg_kz", name:"施工控制测量",       unit:"项", rate:2500, mark:"chk"},
+        {id:"sg_ql", name:"桥梁施工测量",       unit:"座", rate:8000, mark:"chk"},
+        {id:"sg_sd", name:"隧道施工测量",       unit:"km", rate:3000, mark:"chk"},
+        {id:"sg_dg", name:"大型构筑物放样",     unit:"项", rate:2000, mark:"chk"}
+      ]},
+      {id:"bx", name:"七、变形测量（表2.1-7）", items:[
+        {id:"bx_cj", name:"沉降观测",     unit:"点·次", rate:45,  mark:"chk"},
+        {id:"bx_sp", name:"水平位移观测", unit:"点·次", rate:55,  mark:"chk"},
+        {id:"bx_cz", name:"垂直位移观测", unit:"点·次", rate:40,  mark:"chk"},
+        {id:"bx_jz", name:"变形监测基准网",unit:"项",   rate:3500, mark:"chk"},
+        {id:"bx_jk", name:"基坑变形监测", unit:"项·期", rate:8000, mark:"chk"}
+      ]},
+      {id:"jg", name:"八、竣工测量（表2.1-8）", items:[
+        {id:"jg_jz", name:"建筑物竣工测量（建筑面积）", unit:"m²", rate:2.5, mark:"chk"},
+        {id:"jg_gc", name:"构筑物竣工测量",  unit:"座", rate:3000, mark:"chk"},
+        {id:"jg_dl", name:"道路竣工测量",    unit:"km", rate:2500, mark:"chk"},
+        {id:"jg_gx", name:"管线竣工测量",    unit:"km", rate:3000, mark:"chk"}
+      ]}
+    ]
+  },
+  "2022": {
+    label: "2022成本要素信息（参考）",
+    note: "数据核对于《工程勘察服务成本要素信息（2022版）》工程测量章；成本已含税费利润，技术工作费比例=0",
+    techPct: 0,
+    chips: [
+      {f:1.30, t:"带状(图上宽≤1dm)", mark:"ok"},
+      {f:1.15, t:"带状(1dm<宽≤2.5dm)", mark:"ok"},
+      {f:1.30, t:"小面积(不足1幅)", mark:"ok"},
+      {f:1.30, t:"修测", mark:"ok"},
+      {f:1.03, t:"长迁1000~2000km", mark:"ok"},
+      {f:1.06, t:"长迁2000~3000km", mark:"ok"},
+      {f:1.08, t:"长迁>3000km", mark:"ok"},
+      {f:2.00, t:"无人机外业航拍", mark:"ok"},
+      {f:0.60, t:"利用已有控制点标志", mark:"ok"},
+      {f:0.70, t:"埋设简易标石", mark:"ok"},
+      {f:null, t:"面积系数(表6.1.4公式)", mark:"ok"}
+    ],
+    cats: [
+      {id:"kz", name:"一、控制测量（表6.2，元·困难类别Ⅰ/Ⅱ/Ⅲ）", diff:["Ⅰ","Ⅱ","Ⅲ"], items:[
+        {id:"sj2",  name:"三角测量·二等",     unit:"点", rates:{Ⅰ:11440,Ⅱ:17860,Ⅲ:26570}, mark:"ok"},
+        {id:"sj3",  name:"三角测量·三等",     unit:"点", rates:{Ⅰ:7310,Ⅱ:11450,Ⅲ:16260}, mark:"ok"},
+        {id:"sj4",  name:"三角测量·四等",     unit:"点", rates:{Ⅰ:3860,Ⅱ:5850,Ⅲ:8140}, mark:"ok"},
+        {id:"sj1x", name:"三角测量·一级以下", unit:"点", rates:{Ⅰ:1770,Ⅱ:2560,Ⅲ:3600}, mark:"ok"},
+        {id:"dx3",  name:"导线测量·三等",     unit:"点", rates:{Ⅰ:6080,Ⅱ:10010,Ⅲ:14070}, mark:"ok"},
+        {id:"dx4",  name:"导线测量·四等",     unit:"点", rates:{Ⅰ:3330,Ⅱ:5670,Ⅲ:7710}, mark:"ok"},
+        {id:"dx12", name:"导线测量·一、二级", unit:"点", rates:{Ⅰ:760,Ⅱ:1630,Ⅲ:2450}, mark:"ok"},
+        {id:"dx3k", name:"导线测量·三级",     unit:"km", rates:{Ⅰ:1350,Ⅱ:2900,Ⅲ:4360}, mark:"ok"},
+        {id:"szxm", name:"二~五等水准点选埋", unit:"点", rates:{Ⅰ:1450,Ⅱ:2240,Ⅲ:3110}, mark:"ok"},
+        {id:"sz2",  name:"二等水准测量",       unit:"km", rates:{Ⅰ:1350,Ⅱ:1900,Ⅲ:2820}, mark:"ok"},
+        {id:"sz3",  name:"三等水准测量",       unit:"km", rates:{Ⅰ:850,Ⅱ:1140,Ⅲ:1590}, mark:"ok"},
+        {id:"sz4",  name:"四等水准测量",       unit:"km", rates:{Ⅰ:690,Ⅱ:950,Ⅲ:1410}, mark:"ok"},
+        {id:"sz5",  name:"五等水准测量",       unit:"km", rates:{Ⅰ:330,Ⅱ:480,Ⅲ:620}, mark:"ok"},
+        {id:"gps2", name:"卫星定位·二等",     unit:"点", rates:{Ⅰ:6280,Ⅱ:8450,Ⅲ:11480}, mark:"ok"},
+        {id:"gps3", name:"卫星定位·三等",     unit:"点", rates:{Ⅰ:4550,Ⅱ:6830,Ⅲ:9460}, mark:"ok"},
+        {id:"gps4", name:"卫星定位·四等",     unit:"点", rates:{Ⅰ:3900,Ⅱ:5750,Ⅲ:7960}, mark:"ok"}
+      ]},
+      {id:"dx", name:"二、地形测量（表6.3.2 按作业面积，元/km²）", diff:["Ⅰ","Ⅱ","Ⅲ"], items:[
+        {id:"pt2000", name:"一般地区·1:2000", unit:"km²", rates:{Ⅰ:11130,Ⅱ:16090,Ⅲ:24700}, mark:"ok"},
+        {id:"pt1000", name:"一般地区·1:1000", unit:"km²", rates:{Ⅰ:35560,Ⅱ:52160,Ⅲ:79080}, mark:"ok"},
+        {id:"pt500",  name:"一般地区·1:500",  unit:"km²", rates:{Ⅰ:56640,Ⅱ:87040,Ⅲ:126560}, mark:"ok"},
+        {id:"jy2000", name:"建筑工业区·1:2000", unit:"km²", rates:{Ⅰ:20820,Ⅱ:33050,Ⅲ:49260}, mark:"ok"},
+        {id:"jy1000", name:"建筑工业区·1:1000", unit:"km²", rates:{Ⅰ:52240,Ⅱ:81480,Ⅲ:126880}, mark:"ok"},
+        {id:"jy500",  name:"建筑工业区·1:500",  unit:"km²", rates:{Ⅰ:113120,Ⅱ:156800,Ⅲ:208960}, mark:"ok"},
+        {id:"jy200",  name:"建筑工业区·1:200",  unit:"km²", rates:{Ⅰ:216000,Ⅱ:325000,Ⅲ:420000}, mark:"ok"}
+      ]},
+      {id:"sy", name:"三、内陆水域测量（表6.4.2 河道断面，元/km）", diff:["Ⅰ","Ⅱ"], items:[
+        {id:"h1_1000", name:"河宽<100m·1:1000", unit:"km", rates:{Ⅰ:3708.59,Ⅱ:5562.88}, mark:"ok"},
+        {id:"h1_500",  name:"河宽<100m·1:500",  unit:"km", rates:{Ⅰ:4635.73,Ⅱ:7417.17}, mark:"ok"},
+        {id:"h1_200",  name:"河宽<100m·1:200",  unit:"km", rates:{Ⅰ:6490.02,Ⅱ:10198.61}, mark:"ok"},
+        {id:"h2_2000", name:"100~500m·1:2000",  unit:"km", rates:{Ⅰ:1854.30,Ⅱ:2781.44}, mark:"ok"},
+        {id:"h2_1000", name:"100~500m·1:1000",  unit:"km", rates:{Ⅰ:2317.87,Ⅱ:3245.02}, mark:"ok"},
+        {id:"h2_500",  name:"100~500m·1:500",   unit:"km", rates:{Ⅰ:3245.02,Ⅱ:4172.17}, mark:"ok"},
+        {id:"h2_200",  name:"100~500m·1:200",   unit:"km", rates:{Ⅰ:3708.59,Ⅱ:5562.88}, mark:"ok"},
+        {id:"h3_5000", name:"500~1000m·1:5000", unit:"km", rates:{Ⅰ:1390.73,Ⅱ:1854.30}, mark:"ok"},
+        {id:"h3_2000", name:"500~1000m·1:2000", unit:"km", rates:{Ⅰ:1576.16,Ⅱ:2039.72}, mark:"ok"},
+        {id:"h3_1000", name:"500~1000m·1:1000", unit:"km", rates:{Ⅰ:2039.72,Ⅱ:2596.01}, mark:"ok"},
+        {id:"h3_500",  name:"500~1000m·1:500",  unit:"km", rates:{Ⅰ:2317.87,Ⅱ:2966.86}, mark:"ok"},
+        {id:"h4_5000", name:"河宽>1000m·1:5000",unit:"km", rates:{Ⅰ:927.15,Ⅱ:1390.73}, mark:"ok"},
+        {id:"h4_2000", name:"河宽>1000m·1:2000",unit:"km", rates:{Ⅰ:1205.29,Ⅱ:1668.86}, mark:"ok"},
+        {id:"h4_1000", name:"河宽>1000m·1:1000",unit:"km", rates:{Ⅰ:1668.86,Ⅱ:2132.44}, mark:"ok"},
+        {id:"h4_500",  name:"河宽>1000m·1:500", unit:"km", rates:{Ⅰ:2039.72,Ⅱ:2410.58}, mark:"ok"},
+        {id:"jh_5000", name:"江河水下地形·≤1:5000", unit:"50km", rates:{Ⅰ:58410.22,Ⅱ:71390.27}, mark:"ok"},
+        {id:"jh_2000", name:"江河水下地形·1:2000",   unit:"50km", rates:{Ⅰ:63973.10,Ⅱ:76953.15}, mark:"ok"},
+        {id:"jh_1000", name:"江河水下地形·≥1:1000",  unit:"50km", rates:{Ⅰ:70463.12,Ⅱ:82516.02}, mark:"ok"},
+        {id:"hp_5000", name:"湖泊水下地形·≤1:5000",  unit:"50km", rates:{Ⅰ:52847.34,Ⅱ:63973.10}, mark:"ok"},
+        {id:"hp_2000", name:"湖泊水下地形·1:2000",   unit:"50km", rates:{Ⅰ:58410.22,Ⅱ:69535.98}, mark:"ok"},
+        {id:"hp_1000", name:"湖泊水下地形·≥1:1000",  unit:"50km", rates:{Ⅰ:63973.10,Ⅱ:75098.85}, mark:"ok"}
+      ]},
+      {id:"wrj", name:"四、无人机外业航摄（表6.5.1，元/km²·规模档）", diff:["≤10km²","10~50","50~100",">100km²"], items:[
+        {id:"s_z10", name:"山区·正射·10cm", unit:"km²", rates:{"≤10km²":10000,"10~50":9000,"50~100":8000,">100km²":7000}, mark:"ok"},
+        {id:"s_z5",  name:"山区·正射·5cm",  unit:"km²", rates:{"≤10km²":15000,"10~50":13600,"50~100":12000,">100km²":10600}, mark:"ok"},
+        {id:"s_q10", name:"山区·倾斜·10cm", unit:"km²", rates:{"≤10km²":15000,"10~50":13600,"50~100":12000,">100km²":10600}, mark:"ok"},
+        {id:"s_q5",  name:"山区·倾斜·5cm",  unit:"km²", rates:{"≤10km²":30000,"10~50":27200,"50~100":24000,">100km²":21200}, mark:"ok"},
+        {id:"s_q3",  name:"山区·倾斜·3cm",  unit:"km²", rates:{"≤10km²":54000,"10~50":49000,"50~100":43200,">100km²":38200}, mark:"ok"},
+        {id:"q_z10", name:"丘陵·正射·10cm", unit:"km²", rates:{"≤10km²":9000,"10~50":8000,"50~100":7000,">100km²":6000}, mark:"ok"},
+        {id:"q_z5",  name:"丘陵·正射·5cm",  unit:"km²", rates:{"≤10km²":13600,"10~50":12000,"50~100":10600,">100km²":9000}, mark:"ok"},
+        {id:"q_q10", name:"丘陵·倾斜·10cm", unit:"km²", rates:{"≤10km²":13600,"10~50":12000,"50~100":10600,">100km²":9000}, mark:"ok"},
+        {id:"q_q5",  name:"丘陵·倾斜·5cm",  unit:"km²", rates:{"≤10km²":27200,"10~50":24000,"50~100":21200,">100km²":18000}, mark:"ok"},
+        {id:"q_q3",  name:"丘陵·倾斜·3cm",  unit:"km²", rates:{"≤10km²":49000,"10~50":43200,"50~100":38200,">100km²":32400}, mark:"ok"},
+        {id:"p_z10", name:"平原·正射·10cm", unit:"km²", rates:{"≤10km²":8000,"10~50":7000,"50~100":6000,">100km²":5000}, mark:"ok"},
+        {id:"p_z5",  name:"平原·正射·5cm",  unit:"km²", rates:{"≤10km²":12000,"10~50":10600,"50~100":9000,">100km²":7600}, mark:"ok"},
+        {id:"p_q10", name:"平原·倾斜·10cm", unit:"km²", rates:{"≤10km²":12000,"10~50":10600,"50~100":9000,">100km²":7600}, mark:"ok"},
+        {id:"p_q5",  name:"平原·倾斜·5cm",  unit:"km²", rates:{"≤10km²":24000,"10~50":21200,"50~100":18000,">100km²":15200}, mark:"ok"},
+        {id:"p_q3",  name:"平原·倾斜·3cm",  unit:"km²", rates:{"≤10km²":43200,"10~50":38200,"50~100":32400,">100km²":27400}, mark:"ok"}
+      ]},
+      {id:"wrn", name:"五、无人机航摄内业（表6.5.2，元/幅·困难类别）", diff:["Ⅰ","Ⅱ","Ⅲ"], items:[
+        {id:"xk_500",  name:"像控点连测·1:500",  unit:"幅", rates:{Ⅰ:1258.83,Ⅱ:2069.04,Ⅲ:2826.37}, mark:"ok"},
+        {id:"xk_1000", name:"像控点连测·1:1000", unit:"幅", rates:{Ⅰ:2139.33,Ⅱ:2958.41,Ⅲ:4050.58}, mark:"ok"},
+        {id:"xk_2000", name:"像控点连测·1:2000", unit:"幅", rates:{Ⅰ:2720.45,Ⅱ:3874.53,Ⅲ:4991.14}, mark:"ok"},
+        {id:"xk_gnss", name:"机载GNSS/IMU像控",   unit:"点", rates:{Ⅰ:3271.68,Ⅱ:3791.39,Ⅲ:4772.57}, mark:"ok"},
+        {id:"dem_500", name:"DEM建立·1:500",  unit:"幅", rates:{Ⅰ:1022.38,Ⅱ:1507.27,Ⅲ:1995.31}, mark:"ok"},
+        {id:"dem_1000",name:"DEM建立·1:1000", unit:"幅", rates:{Ⅰ:1267.26,Ⅱ:1858.14,Ⅲ:2450.93}, mark:"ok"},
+        {id:"dem_2000",name:"DEM建立·1:2000", unit:"幅", rates:{Ⅰ:1570.81,Ⅱ:2290.69,Ⅲ:3010.60}, mark:"ok"},
+        {id:"dom_500", name:"DOM制作·1:500",  unit:"幅", rates:{Ⅰ:1146.72,Ⅱ:1297.52,Ⅲ:1448.34}, mark:"ok"},
+        {id:"dom_1000",name:"DOM制作·1:1000", unit:"幅", rates:{Ⅰ:1291.95,Ⅱ:1437.18,Ⅲ:1582.41}, mark:"ok"},
+        {id:"dom_2000",name:"DOM制作·1:2000", unit:"幅", rates:{Ⅰ:1437.18,Ⅱ:1727.65,Ⅲ:2018.11}, mark:"ok"},
+        {id:"dd_500",  name:"DEM+DOM·1:500",  unit:"幅", rates:{Ⅰ:1595.74,Ⅱ:2153.53,Ⅲ:2719.48}, mark:"ok"},
+        {id:"dd_1000", name:"DEM+DOM·1:1000", unit:"幅", rates:{Ⅰ:1913.24,Ⅱ:2576.73,Ⅲ:3242.14}, mark:"ok"},
+        {id:"dd_2000", name:"DEM+DOM·1:2000", unit:"幅", rates:{Ⅰ:2289.40,Ⅱ:3154.52,Ⅲ:4019.66}, mark:"ok"},
+        {id:"dlg_500", name:"DLG制作·1:500",  unit:"幅", rates:{Ⅰ:2896.71,Ⅱ:4722.14,Ⅲ:6634.28}, mark:"ok"},
+        {id:"dlg_1000",name:"DLG制作·1:1000", unit:"幅", rates:{Ⅰ:4384.25,Ⅱ:6935.83,Ⅲ:10183.31}, mark:"ok"},
+        {id:"dlg_2000",name:"DLG制作·1:2000", unit:"幅", rates:{Ⅰ:6487.94,Ⅱ:9039.50,Ⅲ:12750.88}, mark:"ok"}
+      ]},
+      {id:"gsj", name:"六、地面三维激光扫描（表6.6，元）", diff:["Ⅰ","Ⅱ","Ⅲ"], items:[
+        {id:"l_wa", name:"外业数据采集", unit:"站", rates:{Ⅰ:2466,Ⅱ:3748.32,Ⅲ:5351.22}, mark:"ok"},
+        {id:"l_kz", name:"三维扫描控制点测量", unit:"点", rates:{Ⅰ:354.32,Ⅱ:512.56,Ⅲ:719.90}, mark:"ok"},
+        {id:"l_pj", name:"点云数据拼接", unit:"站", rate:493.20, mark:"ok"},
+        {id:"l_cl", name:"点云数据处理", unit:"单体", rates:{Ⅰ:3699,Ⅱ:3748.32,Ⅲ:5351.22}, mark:"ok"},
+        {id:"l_mx", name:"三维数字模型建立", unit:"单体", rates:{Ⅰ:12330,Ⅱ:18741.60,Ⅲ:26756.10}, mark:"ok"},
+        {id:"l_wl", name:"纹理数据获取与预处理", unit:"张", rates:{Ⅰ:12.33,Ⅱ:18.74,Ⅲ:26.76}, mark:"ok"},
+        {id:"l_tx", name:"纹理映射（贴图）", unit:"张", rate:49.32, mark:"ok"}
+      ]},
+      {id:"xl", name:"七、线路测量（表6.7，元/km·困难类别）", diff:["Ⅰ","Ⅱ","Ⅲ"], items:[
+        {id:"zx", name:"线路中线测量",   unit:"km", rates:{Ⅰ:5990,Ⅱ:6980,Ⅲ:10320}, mark:"ok"},
+        {id:"hd", name:"道路横断面测量", unit:"km", rates:{Ⅰ:2690,Ⅱ:3970,Ⅲ:5820}, mark:"ok"},
+        {id:"zd", name:"道路纵断面测量", unit:"km", rates:{Ⅰ:2400,Ⅱ:3680,Ⅲ:5530}, mark:"ok"}
+      ]},
+      {id:"gh", name:"八、规划测量（表6.8，元）", items:[
+        {id:"gh_dx",  name:"规划定线测量",  unit:"件", rate:4370, mark:"ok"},
+        {id:"gh_bd",  name:"规划拨地测量",  unit:"件", rate:3825, mark:"ok"},
+        {id:"gh_fx",  name:"建筑物放线",    unit:"件", rate:3280, mark:"ok"},
+        {id:"gh_yp",  name:"验测平面位置",  unit:"件", rate:3280, mark:"ok"},
+        {id:"gh_yg",  name:"验测高程高度",  unit:"栋", rate:2850, mark:"ok"},
+        {id:"gh_mj",  name:"规划面积测量",  unit:"1000m²", rates:{Ⅰ:1820,Ⅱ:2030,Ⅲ:2260}, diff:["Ⅰ","Ⅱ","Ⅲ"], mark:"ok"}
+      ]},
+      {id:"qt", name:"九、其他测量（表6.9，元）", items:[
+        {id:"qt_gx", name:"地下管线竣工测量", unit:"km", rates:{Ⅰ:5290,Ⅱ:7280,Ⅲ:10020}, diff:["Ⅰ","Ⅱ","Ⅲ"], mark:"ok"},
+        {id:"qt_bx", name:"变形测量",     unit:"点",   rate:295, mark:"ok"},
+        {id:"qt_jy", name:"近景摄影测量", unit:"组日", rate:6930, mark:"ok"},
+        {id:"qt_tj", name:"特殊精密工程测量", unit:"组日", rate:8030, mark:"ok"},
+        {id:"qt_kj", name:"地下空间测量", unit:"组日", rate:9640, mark:"ok"},
+        {id:"qt_zk", name:"钻孔定位测量", unit:"组日", rate:5000, mark:"ok"}
+      ]}
+    ]
+  }
+};
+</script>
+<script>
+/* =====================================================================
+   工程测量计费工具 v2.0
+   - 结果按「测量收费表」版式输出（网页显示 / 打印 / 导出 Excel 三处一致）
+   - 多方案比价
+   - 单一「表格网格模型」驱动网页与 xlsx，避免版式分叉
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   ① 最小 XLSX 生成器（零依赖，store 方式打包 ZIP）
+   --------------------------------------------------------------------- */
+var XLSXW = (function () {
+  var CRC_T = null;
+  function crcTable() {
+    if (CRC_T) return CRC_T;
+    CRC_T = new Int32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      CRC_T[n] = c;
+    }
+    return CRC_T;
+  }
+  function crc32(u8) {
+    var t = crcTable(), crc = -1;
+    for (var i = 0; i < u8.length; i++) crc = (crc >>> 8) ^ t[(crc ^ u8[i]) & 0xFF];
+    return (crc ^ -1) >>> 0;
+  }
+  function enc(s) {
+    if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(s);
+    var b = [], i, c;
+    for (i = 0; i < s.length; i++) {
+      c = s.charCodeAt(i);
+      if (c < 0x80) b.push(c);
+      else if (c < 0x800) b.push(0xC0 | (c >> 6), 0x80 | (c & 63));
+      else if (c < 0xD800 || c >= 0xE000) b.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+      else { var c2 = s.charCodeAt(++i); c = 0x10000 + (((c & 0x3FF) << 10) | (c2 & 0x3FF));
+        b.push(0xF0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+    }
+    return new Uint8Array(b);
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "");
+  }
+  function colName(n) {
+    var s = "";
+    while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  }
+  function zip(files) {
+    var chunks = [], central = [], offset = 0, now = new Date();
+    var dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+    var dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+    function u16(n) { return [n & 0xFF, (n >>> 8) & 0xFF]; }
+    function u32(n) { return [n & 0xFF, (n >>> 8) & 0xFF, (n >>> 16) & 0xFF, (n >>> 24) & 0xFF]; }
+    function push(a) { chunks.push(a); offset += a.length; }
+    files.forEach(function (f) {
+      var nb = enc(f.name), data = f.data, crc = crc32(data), off = offset;
+      push(new Uint8Array([].concat(
+        u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate),
+        u32(crc), u32(data.length), u32(data.length), u16(nb.length), u16(0))));
+      push(nb); push(data);
+      central.push({ name: nb, crc: crc, size: data.length, off: off });
+    });
+    var cdStart = offset;
+    central.forEach(function (c) {
+      push(new Uint8Array([].concat(
+        u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate),
+        u32(c.crc), u32(c.size), u32(c.size), u16(c.name.length), u16(0), u16(0),
+        u16(0), u16(0), u32(0), u32(c.off))));
+      push(c.name);
+    });
+    var cdSize = offset - cdStart;
+    push(new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0),
+      u16(central.length), u16(central.length), u32(cdSize), u32(cdStart), u16(0))));
+    var total = 0, i;
+    for (i = 0; i < chunks.length; i++) total += chunks[i].length;
+    var out = new Uint8Array(total), p = 0;
+    for (i = 0; i < chunks.length; i++) { out.set(chunks[i], p); p += chunks[i].length; }
+    return out;
+  }
+  var NUMFMT = { "General": 0, "0": 1, "0.00": 2, "#,##0": 3, "#,##0.00": 4, "0%": 9, "0.00%": 10, "@": 49 };
+  function StyleBook() {
+    this.fonts = [{ name: "宋体", size: 11, bold: false, italic: false, color: "FF000000" }];
+    this.fills = [null, null];
+    this.borders = [{ l: null, r: null, t: null, b: null }];
+    this.xfs = [{ numFmt: "General", font: 0, fill: 0, border: 0, align: null }];
+    this._fk = {}; this._fillk = {}; this._bk = {}; this._xk = {};
+    this._fk[JSON.stringify(this.fonts[0])] = 0;
+    this._bk[JSON.stringify(this.borders[0])] = 0;
+    this._xk[JSON.stringify(this.xfs[0])] = 0;
+  }
+  StyleBook.prototype.font = function (f) {
+    var spec = { name: f.name || "宋体", size: f.size != null ? f.size : 11, bold: !!f.bold, italic: !!f.italic, color: f.color || "FF000000" };
+    var k = JSON.stringify(spec);
+    if (this._fk[k] == null) { this._fk[k] = this.fonts.length; this.fonts.push(spec); }
+    return this._fk[k];
+  };
+  StyleBook.prototype.fill = function (color) {
+    if (!color) return 0;
+    if (color === "gray125") return 1;
+    if (this._fillk[color] == null) { this._fillk[color] = this.fills.length; this.fills.push({ color: color }); }
+    return this._fillk[color];
+  };
+  StyleBook.prototype.border = function (b) {
+    var spec = { l: b.l || null, r: b.r || null, t: b.t || null, b: b.b || null };
+    var k = JSON.stringify(spec);
+    if (this._bk[k] == null) { this._bk[k] = this.borders.length; this.borders.push(spec); }
+    return this._bk[k];
+  };
+  StyleBook.prototype.xf = function (st) {
+    st = st || {};
+    var spec = {
+      numFmt: st.numFmt || "General",
+      font: st.font ? this.font(st.font) : 0,
+      fill: this.fill(st.fill),
+      border: st.border ? this.border(st.border) : 0,
+      align: st.align || null
+    };
+    var k = JSON.stringify(spec);
+    if (this._xk[k] == null) { this._xk[k] = this.xfs.length; this.xfs.push(spec); }
+    return this._xk[k];
+  };
+  StyleBook.prototype.xml = function () {
+    var x = [], i;
+    x.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
+    x.push('<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">');
+    x.push('<fonts count="' + this.fonts.length + '">');
+    for (i = 0; i < this.fonts.length; i++) {
+      var f = this.fonts[i];
+      x.push('<font>' + (f.bold ? '<b/>' : '') + (f.italic ? '<i/>' : '') +
+        '<sz val="' + f.size + '"/><color rgb="' + f.color + '"/><name val="' + esc(f.name) + '"/><charset val="134"/></font>');
+    }
+    x.push('</fonts>');
+    x.push('<fills count="' + this.fills.length + '">');
+    for (i = 0; i < this.fills.length; i++) {
+      var fl = this.fills[i];
+      if (i === 0) x.push('<fill><patternFill patternType="none"/></fill>');
+      else if (i === 1) x.push('<fill><patternFill patternType="gray125"/></fill>');
+      else x.push('<fill><patternFill patternType="solid"><fgColor rgb="' + fl.color + '"/><bgColor indexed="64"/></patternFill></fill>');
+    }
+    x.push('</fills>');
+    x.push('<borders count="' + this.borders.length + '">');
+    function side(b, tag, key) {
+      return b[key] ? '<' + tag + ' style="' + b[key] + '"><color rgb="FF000000"/></' + tag + '>' : '<' + tag + '/>';
+    }
+    for (i = 0; i < this.borders.length; i++) {
+      var b = this.borders[i];
+      x.push('<border>' + side(b, 'left', 'l') + side(b, 'right', 'r') + side(b, 'top', 't') + side(b, 'bottom', 'b') + '<diagonal/></border>');
+    }
+    x.push('</borders>');
+    x.push('<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>');
+    x.push('<cellXfs count="' + this.xfs.length + '">');
+    for (i = 0; i < this.xfs.length; i++) {
+      var s = this.xfs[i];
+      var nf = NUMFMT[s.numFmt] != null ? NUMFMT[s.numFmt] : 0;
+      var attrs = ' numFmtId="' + nf + '" fontId="' + s.font + '" fillId="' + s.fill + '" borderId="' + s.border + '" xfId="0"';
+      if (s.font) attrs += ' applyFont="1"';
+      if (s.fill) attrs += ' applyFill="1"';
+      if (s.border) attrs += ' applyBorder="1"';
+      if (nf) attrs += ' applyNumberFormat="1"';
+      if (s.align) {
+        attrs += ' applyAlignment="1"';
+        var a = '<alignment';
+        if (s.align.h) a += ' horizontal="' + s.align.h + '"';
+        if (s.align.v) a += ' vertical="' + s.align.v + '"';
+        if (s.align.wrap) a += ' wrapText="1"';
+        a += '/>';
+        x.push('<xf' + attrs + '>' + a + '</xf>');
+      } else x.push('<xf' + attrs + '/>');
+    }
+    x.push('</cellXfs>');
+    x.push('<cellStyles count="1"><cellStyle name="常规" xfId="0" builtinId="0"/></cellStyles>');
+    x.push('</styleSheet>');
+    return x.join("");
+  };
+  function sheetXml(rows, opts) {
+    opts = opts || {};
+    var x = [];
+    x.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
+    x.push('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">');
+    if (opts.fitToPage) x.push('<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+    if (opts.printArea) x.push('<dimension ref="' + opts.printArea + '"/>');
+    x.push('<sheetViews><sheetView' + (opts.showGridLines === false ? ' showGridLines="0"' : '') + ' workbookViewId="0"/></sheetViews>');
+    x.push('<sheetFormatPr defaultRowHeight="24.95"/>');
+    if (opts.cols && opts.cols.length) {
+      x.push('<cols>');
+      for (var i = 0; i < opts.cols.length; i++) {
+        if (opts.cols[i] && opts.cols[i].w)
+          x.push('<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + opts.cols[i].w + '" customWidth="1"/>');
+      }
+      x.push('</cols>');
+    }
+    x.push('<sheetData>');
+    rows.forEach(function (r, ri) {
+      var rn = ri + 1;
+      x.push('<row r="' + rn + '"' + (r.h ? ' ht="' + r.h + '" customHeight="1"' : '') + '>');
+      (r.cells || []).forEach(function (c) {
+        var ref = c.c + rn;
+        var st = c.s != null ? ' s="' + c.s + '"' : '';
+        if (c.t === "f") {
+          x.push('<c r="' + ref + '"' + st + '><f>' + esc(c.f) + '</f>' + (c.calc != null ? '<v>' + c.calc + '</v>' : '') + '</c>');
+        } else if (c.t === "n" && typeof c.v === "number" && isFinite(c.v)) {
+          x.push('<c r="' + ref + '"' + st + '><v>' + c.v + '</v></c>');
+        } else if (c.v != null && c.v !== "") {
+          x.push('<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + esc(c.v) + '</t></is></c>');
+        } else if (c.s != null) {
+          x.push('<c r="' + ref + '"' + st + '/>');
+        }
+      });
+      x.push('</row>');
+    });
+    x.push('</sheetData>');
+    if (opts.merges && opts.merges.length) {
+      x.push('<mergeCells count="' + opts.merges.length + '">');
+      opts.merges.forEach(function (m) { x.push('<mergeCell ref="' + m + '"/>'); });
+      x.push('</mergeCells>');
+    }
+    var mg = opts.margins || { l: 0.19685, r: 0.19685, t: 0.3937, b: 0.19685 };
+    x.push('<pageMargins left="' + mg.l + '" right="' + mg.r + '" top="' + mg.t + '" bottom="' + mg.b + '" header="0.31496" footer="0.31496"/>');
+    x.push('<pageSetup paperSize="' + (opts.paperSize || 9) + '" orientation="' + (opts.landscape ? "landscape" : "portrait") + '"' +
+      (opts.fitToPage ? ' fitToWidth="1" fitToHeight="0"' : '') + '/>');
+    x.push('</worksheet>');
+    return x.join("");
+  }
+  function build(sheetNameXml, stylesXml, sheet, printArea) {
+    var files = [];
+    function add(name, str) { files.push({ name: name, data: enc(str) }); }
+    add("[Content_Types].xml",
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '</Types>');
+    add("_rels/.rels",
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>');
+    add("xl/workbook.xml",
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheets><sheet name="' + sheetNameXml + '" sheetId="1" r:id="rId1"/></sheets>' +
+      (printArea ? '<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">\'' +
+        sheetNameXml + '\'!' + printArea + '</definedName></definedNames>' : '') +
+      '<calcPr calcId="171027" fullCalcOnLoad="1"/></workbook>');
+    add("xl/_rels/workbook.xml.rels",
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>');
+    add("xl/styles.xml", stylesXml);
+    add("xl/worksheets/sheet1.xml", sheet);
+    return zip(files);
+  }
+  return { crc32: crc32, zip: zip, StyleBook: StyleBook, sheetXml: sheetXml, build: build, colName: colName, esc: esc, enc: enc };
+})();
+
+/* ---------------------------------------------------------------------
+   ② 基础工具
+   --------------------------------------------------------------------- */
+var LSKEY = "gccl_fee_tool_v3", LSKEY_OLD = "gccl_fee_tool_v2";
+var PALETTE = ["#2368d9", "#16794a", "#b76400", "#c9a227", "#b3498c", "#bd3e36", "#7652c4", "#1f8b9c", "#7a879b"];
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function num(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
+function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }   /* 金额一律算到分 */
+function fmt(n) { return (Number(n) || 0).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmt0(n) { return (Number(n) || 0).toLocaleString("zh-CN", { maximumFractionDigits: 2 }); }
+function catShort(nm) {
+  return String(nm).replace(/^[一二三四五六七八九十]+、/, "").replace(/（[^）]*）/g, "").replace(/\([^)]*\)/g, "").trim();
+}
+function catTableRef(cat) {
+  var m = /表\s*([0-9][0-9.\-]*)/.exec(cat.name);
+  return m ? ("表" + m[1]) : "本表";
+}
+function splitName(nm) {
+  var p = String(nm).split("·");
+  return { sub: p[0], second: p.length > 1 ? p.slice(1).join("·") : "" };
+}
+function attrLabel(second) { return /[:：]/.test(second) ? "图纸比例：" : "等级："; }
+
+/* ---------------------------------------------------------------------
+   ③ 状态（多方案）
+   --------------------------------------------------------------------- */
+function blankScheme(name, src) {
+  return { name: name, src: src || "2002", project: "", techPct: DATASETS[src || "2002"].techPct,
+    floatPct: 0, contractPct: 100, rows: {}, rates: {}, chips: null };
+}
+var state = { ver: 3, active: 0, schemes: [blankScheme("方案1", "2002")], diff: {}, openCats: {} };
+
+function cur() { return state.schemes[state.active] || state.schemes[0]; }
+
+function normalizeScheme(s) {
+  var o = blankScheme(s.name || "方案", s.src === "2022" ? "2022" : "2002");
+  o.project = s.project || "";
+  o.techPct = (s.techPct != null) ? s.techPct : DATASETS[o.src].techPct;
+  o.floatPct = (s.floatPct != null) ? s.floatPct : 0;
+  o.contractPct = (s.contractPct != null) ? s.contractPct : 100;
+  o.rows = s.rows || {};
+  o.rates = s.rates || {};
+  o.chips = s.chips || null;
+  return o;
+}
+function loadState() {
+  var raw = null;
+  try { raw = localStorage.getItem(LSKEY); } catch (e) { }
+  if (raw) {
+    try {
+      var o = JSON.parse(raw);
+      if (o && o.schemes && o.schemes.length) {
+        state.schemes = o.schemes.map(normalizeScheme);
+        state.active = Math.min(Math.max(o.active | 0, 0), state.schemes.length - 1);
+        state.diff = o.diff || {};
+        state.openCats = o.openCats || {};
+        return;
+      }
+    } catch (e) { }
+  }
+  /* 旧版 v2 数据迁移：按费率库拆成两套方案 */
+  try {
+    var old = localStorage.getItem(LSKEY_OLD);
+    if (old) {
+      var p = JSON.parse(old);
+      if (p && p.data) {
+        var sc = [];
+        ["2002", "2022"].forEach(function (k) {
+          var d = p.data[k];
+          if (d && d.rows && Object.keys(d.rows).length) {
+            sc.push(normalizeScheme({ name: (k === "2002" ? "2002标准" : "2022成本信息"), src: k,
+              project: p.project, techPct: p.techPct, floatPct: p.floatPct, contractPct: p.contractPct,
+              rows: d.rows, rates: d.rates, chips: d.chips }));
+          }
+        });
+        if (!sc.length) sc.push(normalizeScheme({ name: "方案1", src: p.src || "2002",
+          project: p.project, techPct: p.techPct, floatPct: p.floatPct, contractPct: p.contractPct }));
+        state.schemes = sc;
+        state.active = 0;
+        state.diff = p.diff || {};
+        state.openCats = p.openCats || {};
+      }
+    }
+  } catch (e) { }
+}
+function saveState() { try { localStorage.setItem(LSKEY, JSON.stringify(state)); } catch (e) { } }
+
+/* ---------------------------------------------------------------------
+   ④ 费率库查询
+   --------------------------------------------------------------------- */
+function findCat(itId) {
+  var ds = DATASETS[cur().src];
+  for (var i = 0; i < ds.cats.length; i++)
+    for (var j = 0; j < ds.cats[i].items.length; j++)
+      if (ds.cats[i].items[j].id === itId) return ds.cats[i];
+  return null;
+}
+function findItem(itId) {
+  var ds = DATASETS[cur().src];
+  for (var i = 0; i < ds.cats.length; i++)
+    for (var j = 0; j < ds.cats[i].items.length; j++)
+      if (ds.cats[i].items[j].id === itId) return ds.cats[i].items[j];
+  return null;
+}
+function defCls(cat, it) {
+  if (!it.rates || !cat.diff) return "";
+  return cat.diff[Math.floor((cat.diff.length - 1) / 2)];
+}
+function curRate(itId, cls) {
+  var it = findItem(itId); if (!it) return 0;
+  var o = cur().rates[itId] || {};
+  if (it.rates) {
+    cls = cls || defCls(findCat(itId), it);
+    return (o[cls] != null) ? o[cls] : it.rates[cls];
+  }
+  return (o.v != null) ? o.v : it.rate;
+}
+function itemCls(cat, it) {
+  if (!it.rates || !cat.diff) return "";
+  var r = cur().rows[it.id] || {};
+  return r.cls || defCls(cat, it);
+}
+function itemAmt(cat, it) {
+  var r = cur().rows[it.id]; if (!r) return 0;
+  return r2(num(r.qty) * curRate(it.id, itemCls(cat, it)) * coefOf(it.id));
+}
+function coefOf(id) {
+  var r = cur().rows[id]; if (!r) return 1;
+  return (r.coef == null || r.coef === "") ? 1 : num(r.coef);
+}
+
+/* ---------------------------------------------------------------------
+   ⑤ 困难程度判别
+   --------------------------------------------------------------------- */
+var DIFF_FACTORS = [
+  { k: "地形", d: ["地形起伏小或比高≤20m的平原", "起伏大但有规律、或比高≤80m的丘陵地", "起伏变化很大或比高＞80m的山地"] },
+  { k: "通视", d: ["通视良好，隐蔽地区面积≤20%", "一般，隐蔽地区面积≤40%", "困难，隐蔽地区面积≤60%"] },
+  { k: "通行", d: ["通行较好，植物低矮，比高较小的梯田地区", "植物较高、比高较大的梯田，容易通过的沼泽或稻田地区", "密集树林、荆棘灌木丛、竹林，难通行的水网、稻田、沼泽、沙漠地，岭谷险峻、切割剧烈、攀登艰难的山区"] },
+  { k: "地物", d: ["地物稀少", "较少", "较多；建筑群区：细部坐标点每格＞8、建筑物占图面积＞50%"] }
+];
+var DIFF_OPTS = ["简单", "中等", "复杂"];
+function diffVal(f) { return (state.diff && state.diff[f]) ? state.diff[f] : "简单"; }
+function diffScore(f) { return DIFF_OPTS.indexOf(diffVal(f)) + 1; }
+function diffResult() {
+  var s = 0;
+  for (var i = 0; i < DIFF_FACTORS.length; i++) s += diffScore(DIFF_FACTORS[i].k);
+  return { s: s, name: s <= 5 ? "简单" : (s <= 9 ? "中等" : "复杂"), roman: s <= 5 ? "Ⅰ" : (s <= 9 ? "Ⅱ" : "Ⅲ") };
+}
+/* 判别结果 → 该类别费率表使用的档位名（applyDiff 与「取费依据」共用，保证一致） */
+function mapCls(cat, r) {
+  if (!cat.diff || cat.diff.length < 2) return "";
+  if (cat.diff.indexOf("简单") >= 0) return (r.roman === "Ⅰ" ? "简单" : (r.roman === "Ⅱ" ? "中等" : "复杂"));
+  if (cat.diff.length >= 4) return (r.roman === "Ⅰ" ? "Ⅰ" : (r.roman === "Ⅱ" ? "Ⅲ" : "Ⅴ"));
+  return (cat.diff.indexOf(r.roman) >= 0) ? r.roman : cat.diff[cat.diff.length - 1];
+}
+function toggleDiff() {
+  var p = $("diffPanel");
+  if (p.classList.contains("hide")) { renderDiff(); p.classList.remove("hide"); }
+  else p.classList.add("hide");
+}
+function renderDiff() {
+  var html = '<div class="diffhd">按《使用手册》表1.5.2.1 地面测量复杂程度表逐项判定，按表1.5.2.2 赋分：简单1／中等2／复杂3；合计 ≤5 为简单（Ⅰ类）、6~9 为中等（Ⅱ类）、≥10 为复杂（Ⅲ类）。</div>';
+  for (var i = 0; i < DIFF_FACTORS.length; i++) {
+    var f = DIFF_FACTORS[i];
+    html += '<div class="diffline"><span class="dflb">' + esc(f.k) + '条件</span>';
+    for (var j = 0; j < DIFF_OPTS.length; j++) {
+      var on = (diffVal(f.k) === DIFF_OPTS[j]) ? " on" : "";
+      html += '<span class="dfopt' + on + '" onclick="setDiff(\'' + f.k + '\',\'' + DIFF_OPTS[j] + '\')">' + DIFF_OPTS[j] + '（' + (j + 1) + '分）</span>';
+    }
+    html += '<span class="dfdesc">' + esc(f.d[diffScore(f.k) - 1]) + '</span></div>';
+  }
+  var r = diffResult();
+  html += '<div class="diffres">赋分合计：<b>' + r.s + '</b> 分 → 判别结果：<b class="bigr">' + r.roman + '（' + r.name + '）</b></div>';
+  html += '<div class="diffacts"><button class="btn sm g" onclick="applyDiff()">应用到本方案已选计费项</button>' +
+    '<button class="btn sm" onclick="toggleDiff()">关闭</button>' +
+    '<span class="hint">2002 库映射为 简单/中等/复杂；2022 库映射为 Ⅰ/Ⅱ/Ⅲ</span></div>';
+  $("diffPanel").innerHTML = html;
+}
+function setDiff(f, v) {
+  if (!state.diff) state.diff = {};
+  state.diff[f] = v;
+  renderDiff(); renderSheet(); renderCats(); renderChips(); calc(); saveState();
+}
+function applyDiff() {
+  var S = cur(), r = diffResult(), n = 0, used = {};
+  var ds = DATASETS[S.src];
+  ds.cats.forEach(function (cat) {
+    if (!cat.diff || cat.diff.length < 2) return;
+    cat.items.forEach(function (it) {
+      if (!S.rows[it.id] || !it.rates) return;
+      var m = mapCls(cat, r);
+      if (!m) return;
+      S.rows[it.id].cls = m; used[m] = 1; n++;
+    });
+  });
+  if (!n) { alert("本方案还没有带困难类别的已选计费项（如控制测量、地形测量、线路测量等）。"); return; }
+  renderAll();
+  alert("已将 " + n + " 个计费项的困难类别更新为 " + Object.keys(used).join("/") + "（" + r.roman + "类，" + r.s + "分）。");
+}
+
+/* ---------------------------------------------------------------------
+   ⑥ 收费表网格模型（网页与 Excel 共用）
+   单元格: {v:值, c0:起始列(0基), cs:跨列, rs:跨行, cls:样式名, align:'l'|'c',
+            edit:'qty'|'rate'|'coef', id:计费项id, key:刷新标记}
+   行: {cls:'item'|'grp'|'sum'|'final'|'grand', tag:{...}, cells:[...]}
+   --------------------------------------------------------------------- */
+function sheetNoteText(S) {
+  var t;
+  if (S.src === "2002") {
+    t = "根据实际工作量，按照国家计划发展委员会、建设部文件《工程勘察设计收费标准》（2002年修订本）进行计算";
+  } else {
+    t = "根据实际工作量，参照中国勘察设计协会《工程勘察服务成本要素信息（2022版）》工程测量章计算（成本已含税费和企业利润，技术工作费比例为 0）";
+  }
+  if (S.project) t += "　　项目名称：" + S.project;
+  return t;
+}
+function refText(cat, it) {
+  var cls = itemCls(cat, it);
+  var t = "据" + catTableRef(cat);
+  if (it.rates && cls) {
+    var dr = diffResult();
+    if (cat.diff && cat.diff.length >= 2 && mapCls(cat, dr) === cls) {
+      t += "，复杂程度赋分为" + dr.s + "分，属于" + dr.name + "类别";
+    } else {
+      t += "，复杂程度：" + cls;
+    }
+  }
+  var cf = coefOf(it.id);
+  if (cf !== 1) t += "；附加调整系数 ×" + fmt0(cf);
+  return t;
+}
+function buildGrid() {
+  var S = cur(), ds = DATASETS[S.src], sel = S.rows;
+  var lines = [];
+  var groupRows = [];        // 各大类汇总行所在"未含表头"的行序号
+  var catNames = [];
+  ds.cats.forEach(function (cat) {
+    var items = cat.items.filter(function (it) { return sel[it.id]; });
+    if (!items.length) return;
+    catNames.push(catShort(cat.name));
+
+    /* 预计算每个计费项占几行 */
+    var meta = items.map(function (it) {
+      var sp = splitName(it.name), cls = itemCls(cat, it);
+      var two = !!(cls && sp.second);
+      return { it: it, sp: sp, cls: cls, two: two, rs: two ? 2 : 1 };
+    });
+    var aSpan = meta.reduce(function (a, m) { return a + m.rs; }, 0) + 1; /* +1 = 大类汇总行 */
+
+    var first = true;
+    meta.forEach(function (m) {
+      var it = m.it, r = sel[it.id];
+      var rate = curRate(it.id, m.cls), qty = num(r.qty), coef = coefOf(it.id);
+      var cells = [];
+      if (first) { cells.push({ v: catShort(cat.name), c0: 0, cs: 1, rs: aSpan, cls: "item", align: "c" }); first = false; }
+      cells.push({ v: m.sp.sub, c0: 1, cs: 1, rs: m.rs, cls: "item", align: "c" });
+      if (m.cls) {
+        cells.push({ v: "复杂程度：", c0: 2, cs: 1, rs: 1, cls: "item" });
+        cells.push({ v: m.cls, c0: 3, cs: 1, rs: 1, cls: "item" });
+      } else if (m.sp.second) {
+        cells.push({ v: attrLabel(m.sp.second), c0: 2, cs: 1, rs: 1, cls: "item" });
+        cells.push({ v: m.sp.second, c0: 3, cs: 1, rs: 1, cls: "item" });
+      } else {
+        cells.push({ v: "—", c0: 2, cs: 1, rs: 1, cls: "item" });
+        cells.push({ v: "—", c0: 3, cs: 1, rs: 1, cls: "item" });
+      }
+      cells.push({ v: it.unit, c0: 4, cs: 1, rs: m.rs, cls: "item" });
+      cells.push({ v: rate, c0: 5, cs: 1, rs: m.rs, cls: "num", edit: "rate", id: it.id });
+      cells.push({ v: qty, c0: 6, cs: 1, rs: m.rs, cls: "num", edit: "qty", id: it.id });
+      cells.push({ v: coef, c0: 7, cs: 1, rs: m.rs, cls: "num", edit: "coef", id: it.id });
+      cells.push({ v: r2(rate * qty * coef), c0: 8, cs: 1, rs: m.rs, cls: "num", key: "sub:" + it.id });
+      cells.push({ v: refText(cat, it), c0: 9, cs: 1, rs: m.rs, cls: "ref", key: "ref:" + it.id, align: "l" });
+      lines.push({ cls: "item", tag: { kind: "item", id: it.id, catId: cat.id }, cells: cells });
+
+      if (m.two) {
+        lines.push({ cls: "item2", tag: { kind: "item2" }, cells: [
+          { v: attrLabel(m.sp.second), c0: 2, cs: 1, rs: 1, cls: "item" },
+          { v: m.sp.second, c0: 3, cs: 1, rs: 1, cls: "item" }] });
+      }
+    });
+
+    var gsum = r2(items.reduce(function (a, it) { return a + itemAmt(cat, it); }, 0));
+    groupRows.push(lines.length);
+    lines.push({ cls: "sum", tag: { kind: "grpsum", catId: cat.id, items: items.map(function (i) { return i.id; }) }, cells: [
+      { v: catShort(cat.name) + "实物工作收费", c0: 1, cs: 4, rs: 1, cls: "grp", align: "c" },
+      { v: gsum, c0: 5, cs: 4, rs: 1, cls: "grpnum", key: "gsum:" + cat.id },
+      { v: "本类各项小计之和", c0: 9, cs: 1, rs: 1, cls: "ref", align: "l" }] });
+  });
+
+  var t = totals();
+  var techRow = lines.length;
+  lines.push({ cls: "final", tag: { kind: "tech" }, cells: [
+    { v: "技术工作费收费比例", c0: 0, cs: 5, rs: 1, cls: "lab" },
+    { v: t.techPct / 100, c0: 5, cs: 4, rs: 1, cls: "pct", key: "techpct" },
+    { v: "工程测量技术工作费比例 " + fmt0(t.techPct) + "%", c0: 9, cs: 1, rs: 1, cls: "ref", align: "l" }] });
+  var materialRow = lines.length;
+  lines.push({ cls: "final", tag: { kind: "material" }, cells: [
+    { v: "工程测量实物工作收费", c0: 0, cs: 5, rs: 1, cls: "lab" },
+    { v: t.work, c0: 5, cs: 4, rs: 1, cls: "num", key: "material" },
+    { v: catNames.length ? catNames.join("+") : "（未选择计费项）", c0: 9, cs: 1, rs: 1, cls: "ref", align: "l" }] });
+  var baseRow = lines.length;
+  lines.push({ cls: "final", tag: { kind: "base" }, cells: [
+    { v: "工程测量收费基准价", c0: 0, cs: 5, rs: 1, cls: "lab" },
+    { v: t.base, c0: 5, cs: 4, rs: 1, cls: "num", key: "base" },
+    { v: "工程测量实物工作收费×（1+" + fmt0(t.techPct) + "%）", c0: 9, cs: 1, rs: 1, cls: "ref", align: "l" }] });
+  var floatRow = lines.length;
+  lines.push({ cls: "final", tag: { kind: "float" }, cells: [
+    { v: "浮动幅度", c0: 0, cs: 5, rs: 1, cls: "lab" },
+    { v: t.floatPct / 100, c0: 5, cs: 4, rs: 1, cls: "pct", key: "floatpct" },
+    { v: "按合同约定，限 -20% ~ +20%", c0: 9, cs: 1, rs: 1, cls: "ref", align: "l" }] });
+  var floatAmtRow = lines.length;
+  lines.push({ cls: "final", tag: { kind: "floatafter" }, cells: [
+    { v: "浮动后收费", c0: 0, cs: 5, rs: 1, cls: "lab" },
+    { v: t.floated, c0: 5, cs: 4, rs: 1, cls: "num", key: "floated" },
+    { v: "工程测量收费基准价×（1+浮动幅度）", c0: 9, cs: 1, rs: 1, cls: "ref", align: "l" }] });
+  var contractRow = lines.length;
+  lines.push({ cls: "final", tag: { kind: "contract" }, cells: [
+    { v: "合同收费比例", c0: 0, cs: 5, rs: 1, cls: "lab" },
+    { v: t.contractPct / 100, c0: 5, cs: 4, rs: 1, cls: "pct", key: "contractpct" },
+    { v: "按合同约定，100% 为不下浮", c0: 9, cs: 1, rs: 1, cls: "ref", align: "l" }] });
+  var finalRow = lines.length;
+  lines.push({ cls: "grand", tag: { kind: "final" }, cells: [
+    { v: "最终收费", c0: 0, cs: 5, rs: 1, cls: "lab" },
+    { v: t.final, c0: 5, cs: 4, rs: 1, cls: "num", key: "final" },
+    { v: "浮动后收费×合同收费比例", c0: 9, cs: 1, rs: 1, cls: "ref", align: "l" }] });
+  var cnRow = lines.length;
+  lines.push({ cls: "grand", tag: { kind: "cn" }, cells: [
+    { v: "金额大写：人民币 " + toCNY(t.final), c0: 0, cs: 10, rs: 1, cls: "lab", align: "l" }] });
+
+  return { lines: lines, groupRows: groupRows, techRow: techRow, materialRow: materialRow,
+    baseRow: baseRow, floatRow: floatRow, floatAmtRow: floatAmtRow, contractRow: contractRow,
+    finalRow: finalRow, cnRow: cnRow, catNames: catNames, totals: t, empty: !catNames.length };
+}
+
+/* ---------------------------------------------------------------------
+   ⑦ 合计
+   --------------------------------------------------------------------- */
+/* 纯函数：由一个方案对象算全部金额。网页明细、方案对比、Excel 导出共用同一口径。 */
+function computeTotals(s) {
+  var ds = DATASETS[s.src], w = 0, catSum = {}, itemSum = [];
+  ds.cats.forEach(function (cat) {
+    cat.items.forEach(function (it) {
+      var r = s.rows[it.id]; if (!r) return;
+      var cls = it.rates ? (r.cls || cat.diff[Math.floor((cat.diff.length - 1) / 2)]) : "";
+      var o = s.rates[it.id] || {};
+      var rate = it.rates ? ((o[cls] != null) ? o[cls] : it.rates[cls]) : ((o.v != null) ? o.v : it.rate);
+      var cf = (r.coef == null || r.coef === "") ? 1 : num(r.coef);
+      var amt = r2(num(r.qty) * rate * cf);
+      w += amt;
+      catSum[cat.id] = r2((catSum[cat.id] || 0) + amt);
+      itemSum.push({ name: it.name, cat: cat.name, amt: amt, unit: it.unit, cls: cls });
+    });
+  });
+  var techPct = num(s.techPct), floatPct = num(s.floatPct);
+  var cpRaw = s.contractPct;
+  var contractPct = (cpRaw === "" || cpRaw == null || isNaN(parseFloat(cpRaw))) ? 100 : parseFloat(cpRaw);
+  var tech = r2(w * techPct / 100), base = r2(w + tech);
+  var floated = r2(base * (1 + floatPct / 100));
+  return { work: r2(w), techPct: techPct, tech: tech, base: base, floatPct: floatPct,
+    floated: floated, contractPct: contractPct, final: r2(floated * contractPct / 100),
+    catSum: catSum, itemSum: itemSum, n: Object.keys(s.rows).length };
+}
+function totals() { return computeTotals(cur()); }
+
+/* ---------------------------------------------------------------------
+   ⑧ 收费表渲染（网页）
+   --------------------------------------------------------------------- */
+function cellHtml(c) {
+  var cls = [];
+  if (c.cls === "num" || c.cls === "grpnum" || c.cls === "pct") cls.push("n");
+  if (c.align === "l" || c.cls === "ref" || c.cls === "lab") cls.push("l");
+  var attr = '';
+  if (c.cs > 1) attr += ' colspan="' + c.cs + '"';
+  if (c.rs > 1) attr += ' rowspan="' + c.rs + '"';
+  if (c.key) attr += ' data-k="' + esc(c.key) + '"';
+  var body;
+  if (c.edit) {
+    var step = c.edit === "coef" ? "0.01" : "any";
+    var fn = c.edit === "rate" ? "setRate" : (c.edit === "qty" ? "setQty" : "setCoef");
+    body = '<input type="number" min="0" step="' + step + '" value="' + c.v +
+      '" oninput="' + fn + '(\'' + c.id + '\',this.value)" title="' + (c.edit === "rate" ? "收费基价（元），可改" : (c.edit === "qty" ? "数量，可改" : "附加调整系数，可改")) + '">';
+  } else if (c.cls === "pct") {
+    body = fmt0(c.v * 100) + "%";
+  } else if (c.cls === "num" || c.cls === "grpnum") {
+    body = '<span data-k="' + esc(c.key) + '">' + fmt(c.v) + '</span>';
+  } else {
+    body = esc(c.v);
+  }
+  return '<td' + attr + (cls.length ? ' class="' + cls.join(" ") + '"' : '') + '>' + body + '</td>';
+}
+function renderSheet() {
+  var g = buildGrid();
+  if (g.empty) {
+    $("feeBody").innerHTML = '<tr><td colspan="10" style="padding:18px;color:#65738a">尚未选择计费项，请在左侧「计费项选择」里勾选（可整类全选）。</td></tr>';
+  } else {
+    var html = "";
+    g.lines.forEach(function (ln) {
+      html += '<tr class="' + ln.cls + '">' + ln.cells.map(cellHtml).join("") + '</tr>';
+    });
+    $("feeBody").innerHTML = html;
+  }
+  $("sheetNote").textContent = sheetNoteText(cur());
+}
+/* 只刷新计算数字，不动输入框（避免打字时丢焦点） */
+function refreshNums() {
+  var t = totals();
+  var map = { material: t.work, base: t.base, floated: t.floated, final: t.final };
+  var S = cur(), ds = DATASETS[S.src];
+  ds.cats.forEach(function (cat) {
+    cat.items.forEach(function (it) {
+      if (!S.rows[it.id]) return;
+      var e = document.querySelector('[data-k="sub:' + it.id + '"]');
+      if (e) e.textContent = fmt(itemAmt(cat, it));
+      var e2 = document.querySelector('[data-k="ref:' + it.id + '"]');
+      if (e2) e2.textContent = refText(cat, it);
+    });
+    var g = 0;
+    cat.items.forEach(function (it) { if (S.rows[it.id]) g += itemAmt(cat, it); });
+    var ge = document.querySelector('[data-k="gsum:' + cat.id + '"]');
+    if (ge) ge.textContent = fmt(r2(g));
+  });
+  Object.keys(map).forEach(function (k) {
+    var e = document.querySelector('[data-k="' + k + '"]');
+    if (e) e.textContent = fmt(map[k]);
+  });
+  var tp = document.querySelector('[data-k="techpct"]');
+  if (tp) tp.textContent = fmt0(t.techPct) + "%";
+  var fp = document.querySelector('[data-k="floatpct"]');
+  if (fp) fp.textContent = fmt0(t.floatPct) + "%";
+  var cp = document.querySelector('[data-k="contractpct"]');
+  if (cp) cp.textContent = fmt0(t.contractPct) + "%";
+  calc();
+}
+function setQty(id, v) { cur().rows[id].qty = num(v); refreshNums(); saveState(); }
+function setCoef(id, v) {
+  cur().rows[id].coef = (String(v).trim() === "") ? 1 : num(v);
+  refreshNums(); saveState();
+}
+function setRate(id, v) {
+  var S = cur(), it = findItem(id); if (!it) return;
+  var o = S.rates[id] = S.rates[id] || {};
+  if (it.rates) o[itemCls(findCat(id), it)] = num(v);
+  else o.v = num(v);
+  refreshNums(); saveState();
+}
+function calc() {
+  var t = totals();
+  $("sW").textContent = fmt(t.work);
+  $("sT").textContent = fmt(t.tech);
+  $("sB").textContent = fmt(t.base);
+  $("sF").textContent = fmt(t.floated);
+  $("sZ").textContent = fmt(t.final);
+  $("sPctLb").textContent = fmt0(t.techPct);
+  $("sCLb").textContent = fmt0(t.contractPct);
+  $("capCN").textContent = "金额大写：人民币 " + toCNY(t.final);
+  var n = Object.keys(cur().rows).length;
+  $("selCnt").textContent = "（本方案已选 " + n + " 项）";
+  if (!$("pane-chart").classList.contains("hide")) drawCharts(t.catSum, t.itemSum, t.work);
+}
+
+/* ---------------------------------------------------------------------
+   ⑨ 金额大写
+   --------------------------------------------------------------------- */
+function toCNY(n) {
+  if (!isFinite(n)) return "";
+  var cents = Math.round((Number(n) || 0) * 100);
+  var sign = cents < 0 ? "负" : "";
+  cents = Math.abs(cents);
+  var intPart = Math.floor(cents / 100), fracPart = cents % 100;
+  if (intPart === 0 && fracPart === 0) return "零元整";
+  var digs = ["零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖"];
+  var rs = intPart > 0 ? (intToCNY(intPart) + "元") : "零元";
+  var jiao = Math.floor(fracPart / 10), fen = fracPart % 10;
+  if (jiao > 0) rs += digs[jiao] + "角";
+  else if (fen > 0) rs += "零";
+  if (fen > 0) rs += digs[fen] + "分";
+  if (jiao === 0 && fen === 0) rs += "整";
+  return sign + rs;
+}
+function intToCNY(x) {
+  if (x === 0) return "零";
+  var digs = ["零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖"];
+  var units = ["", "拾", "佰", "仟"], bigs = ["", "万", "亿", "兆"], secs = [];
+  while (x > 0) { secs.push(x % 10000); x = Math.floor(x / 10000); }
+  var rs = "";
+  for (var i = secs.length - 1; i >= 0; i--) {
+    var g = secs[i];
+    if (g === 0) continue;
+    if (rs.length > 0 && g < 1000) rs += "零";
+    var ds = [Math.floor(g / 1000) % 10, Math.floor(g / 100) % 10, Math.floor(g / 10) % 10, g % 10];
+    var gs = "", started = false;
+    for (var j = 0; j < 4; j++) {
+      var d = ds[j];
+      if (d === 0) { if (started) gs += "零"; }
+      else { gs += digs[d] + units[3 - j]; started = true; }
+    }
+    gs = gs.replace(/零+/g, "零").replace(/零$/, "");
+    rs += gs + bigs[i];
+  }
+  return rs.replace(/零+/g, "零");
+}
+
+/* ---------------------------------------------------------------------
+   ⑩ 计费项列表 / 系数 chips
+   --------------------------------------------------------------------- */
+/* 展开状态独立记忆（按 费率库+类别id 存），不再由"有没有勾选项"推导，
+   否则取消最后一个勾选时整类会自动收起。 */
+function catKey(cat) { return cur().src + ":" + cat.id; }
+function catIsOpen(cat, checked) {
+  if (!state.openCats) state.openCats = {};
+  var k = catKey(cat);
+  if (state.openCats[k] === undefined) return checked > 0;   /* 首次进入：有选中就展开 */
+  return !!state.openCats[k];
+}
+function setCatOpen(ci, open) {
+  var cat = DATASETS[cur().src].cats[ci]; if (!cat) return;
+  if (!state.openCats) state.openCats = {};
+  state.openCats[catKey(cat)] = !!open;
+}
+function toggleCat(ci) {
+  var el = $("cat-" + ci); if (!el) return;
+  var now = !el.classList.contains("open");
+  if (now) el.classList.add("open"); else el.classList.remove("open");
+  setCatOpen(ci, now);
+  saveState();
+}
+function setCatItems(ci, on) {
+  var cat = DATASETS[cur().src].cats[ci]; if (!cat) return;
+  var rows = cur().rows;
+  cat.items.forEach(function (it) {
+    if (on) { if (!rows[it.id]) rows[it.id] = { qty: 1, coef: 1, cls: it.rates ? defCls(cat, it) : "" }; }
+    else delete rows[it.id];
+  });
+  if (on) setCatOpen(ci, true);       /* 全选后保持展开，方便继续调数量 */
+  renderAll();
+}
+function toggleItem(id, on) {
+  var cat = findCat(id), it = findItem(id); if (!it) return;
+  var rows = cur().rows;
+  if (on) { var r = { qty: 1, coef: 1, cls: it.rates ? defCls(cat, it) : "" }; if (!it.rates) r.cls = ""; rows[id] = r; }
+  else delete rows[id];
+  renderAll();
+}
+function setCls(id, cls) { cur().rows[id].cls = cls; renderSheet(); renderCats(); renderChips(); calc(); saveState(); }
+function delItem(id) { delete cur().rows[id]; renderAll(); }
+function renderCats() {
+  var ds = DATASETS[cur().src], rows = cur().rows, html = "", ci = 0;
+  ds.cats.forEach(function (cat) {
+    var checked = cat.items.filter(function (it) { return rows[it.id]; }).length;
+    html += '<div class="cat' + (catIsOpen(cat, checked) ? " open" : "") + '" id="cat-' + ci + '">';
+    html += '<div class="ch" onclick="toggleCat(' + ci + ')"><span class="arw">▶</span><span class="nm">' + esc(cat.name) + '</span>' +
+      '<span class="cnt">已选 ' + checked + '/' + cat.items.length + '</span>' +
+      '<button class="cat-act" onclick="event.stopPropagation();setCatItems(' + ci + ',' + (checked !== cat.items.length) + ')">' +
+      (checked === cat.items.length && cat.items.length ? '清空本类' : '全选本类') + '</button></div>';
+    html += '<div class="bd">';
+    cat.items.forEach(function (it) {
+      var r = rows[it.id];
+      var cls = r ? r.cls : defCls(cat, it);
+      var rate = curRate(it.id, cls);
+      html += '<div class="it">';
+      html += '<input type="checkbox" ' + (r ? "checked" : "") + ' onchange="toggleItem(\'' + it.id + '\',this.checked)">';
+      html += '<span class="nm" title="' + esc(it.name) + '">' + esc(it.name) + '</span>';
+      if (it.rates && cat.diff) {
+        var opts = "";
+        cat.diff.forEach(function (d) { opts += '<option ' + (d === cls ? "selected" : "") + '>' + esc(d) + '</option>'; });
+        html += '<select class="cls" onchange="setCls(\'' + it.id + '\',this.value)">' + opts + '</select>';
+      }
+      html += '<span class="un">' + esc(it.unit) + '</span>';
+      html += '<input type="number" class="rate" min="0" step="any" value="' + rate + '" onchange="setRate2(\'' + it.id + '\',this.value)" title="收费基价(元)，可修改">';
+      html += '<span class="mark ' + (it.mark === "ok" ? "ok" : "chk") + '" title="' + (it.mark === "ok" ? "数据已核对" : "默认参考值，请核对后修改") + '">' + (it.mark === "ok" ? "✔" : "⚠") + '</span>';
+      html += '</div>';
+    });
+    html += '</div></div>';
+    ci++;
+  });
+  $("cats").innerHTML = html;
+}
+function setRate2(id, v) {           /* 左侧列表改基价 → 需同步左侧显示与右侧表 */
+  var it = findItem(id); if (!it) return;
+  var o = cur().rates[id] = cur().rates[id] || {};
+  if (it.rates) o[itemCls(findCat(id), it)] = num(v); else o.v = num(v);
+  renderSheet(); renderCats(); calc(); saveState();
+}
+function ensureChips() {
+  var S = cur();
+  if (!(S.chips && S.chips.length)) S.chips = DATASETS[S.src].chips.map(function (c) { return { t: c.t, f: c.f, mark: c.mark || "chk" }; });
+  return S.chips;
+}
+function curChips() { var S = cur(); return (S.chips && S.chips.length) ? S.chips : DATASETS[S.src].chips; }
+function renderChips() {
+  var ds = DATASETS[cur().src], chips = curChips(), html = "";
+  html += '<span class="hint" style="margin-right:4px">' + esc(ds.label) + '：</span>';
+  chips.forEach(function (c, i) {
+    var fv = (c.f != null) ? (fmt0(c.f) + "×") : "公式";
+    html += '<span class="chip" title="点击按 1.0.8 条（各系数相加−个数+1）把该系数应用到全部已选计费项" onclick="applyChip(' + i + ')">' +
+      esc(c.t) + ' <b>' + fv + '</b>' +
+      '<span class="mark ' + (c.mark === "ok" ? "ok" : "chk") + '">' + (c.mark === "ok" ? "✔" : "⚠") + '</span>' +
+      '<span title="修改该系数" onclick="event.stopPropagation();editChip(' + i + ')">✎</span></span>';
+  });
+  html += '<span class="chip" style="border-color:#bd3e36;color:#bd3e36" onclick="resetCoef()">↺ 系数重置为 1</span>';
+  html += '<span class="chip" style="border-color:#16794a;color:#16794a" onclick="resetChips()">↺ 恢复本库默认系数</span>';
+  $("chips").innerHTML = html;
+}
+function applyChip(i) {
+  var chips = ensureChips(), c = chips[i], v = c.f;
+  if (v == null) {
+    v = parseFloat(prompt("请输入「" + c.t + "」的系数值\n（2022 表6.1.4 面积系数公式：1 + 0.8×(实际面积-标准面积)/标准面积）", "1.80"));
+    if (!isFinite(v)) return;
+    c.f = v;
+  }
+  var rows = cur().rows, n = 0;
+  Object.keys(rows).forEach(function (id) { rows[id].coef = r2(coefOf(id) + v - 1); n++; });
+  if (!n) { alert("请先在左侧勾选至少一个计费项。"); return; }
+  renderChips(); renderSheet(); renderCats(); calc(); saveState();
+  alert("已按 1.0.8 条「各系数相加 − 系数个数 + 1」应用「" + c.t + "」(" + fmt0(v) + ") 到本方案 " + n + " 个计费项。");
+}
+function editChip(i) {
+  var c = ensureChips()[i];
+  var v = parseFloat(prompt("修改「" + c.t + "」的系数值（仅本方案本费率库生效）", c.f != null ? String(c.f) : ""));
+  if (!isFinite(v)) return;
+  c.f = v; renderChips(); calc(); saveState();
+}
+function resetChips() { cur().chips = null; renderChips(); renderSheet(); calc(); saveState(); }
+function resetCoef() {
+  var rows = cur().rows;
+  Object.keys(rows).forEach(function (id) { rows[id].coef = 1; });
+  renderSheet(); renderCats(); calc(); saveState();
+}
+
+/* ---------------------------------------------------------------------
+   ⑪ 图表（浅色主题）
+   --------------------------------------------------------------------- */
+var pieArcs = [];
+function setupCanvas(cv) {
+  var dpr = window.devicePixelRatio || 1;
+  var pw = (cv.parentElement && cv.parentElement.clientWidth) ? cv.parentElement.clientWidth : 640;
+  var w = Math.max(280, pw - 24), h = 300;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  cv.style.height = h + "px";
+  var ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx: ctx, w: w, h: h };
+}
+function drawPie(catSum, total) {
+  var cv = $("cvPie"), sc = setupCanvas(cv), ctx = sc.ctx;
+  ctx.clearRect(0, 0, sc.w, sc.h);
+  pieArcs = [];
+  if (total <= 0) {
+    ctx.fillStyle = "#9aa7b8"; ctx.font = "13px Microsoft YaHei"; ctx.textAlign = "center";
+    ctx.fillText("暂无数据", sc.w / 2, sc.h / 2); return;
+  }
+  var cx = sc.w * 0.40, cy = sc.h / 2, R = Math.min(sc.h / 2 - 24, sc.w * 0.32), r0 = R * 0.62;
+  var ds = DATASETS[cur().src], keys = Object.keys(catSum), start = -Math.PI / 2;
+  keys.forEach(function (k, i) {
+    var ang = catSum[k] / total * Math.PI * 2, color = PALETTE[i % PALETTE.length];
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, start, start + ang); ctx.closePath();
+    ctx.fillStyle = color; ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    pieArcs.push({ k: k, start: start, end: start + ang, color: color });
+    start += ang;
+  });
+  ctx.beginPath(); ctx.arc(cx, cy, r0, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+  ctx.fillStyle = "#17233a"; ctx.font = "bold 15px Microsoft YaHei"; ctx.textAlign = "center";
+  ctx.fillText(fmt0(total), cx, cy - 2);
+  ctx.fillStyle = "#65738a"; ctx.font = "10px Microsoft YaHei";
+  ctx.fillText("实物工作费(元)", cx, cy + 14);
+  var lx = sc.w * 0.68, ly = sc.h / 2 - (keys.length * 16) / 2;
+  ctx.textAlign = "left";
+  keys.forEach(function (k, i) {
+    var cat = null; ds.cats.forEach(function (c) { if (c.id === k) cat = c; });
+    var nm = cat ? catShort(cat.name) : k;
+    ctx.fillStyle = PALETTE[i % PALETTE.length]; ctx.fillRect(lx, ly + i * 16, 10, 10);
+    ctx.fillStyle = "#4a5a72"; ctx.font = "11px Microsoft YaHei";
+    ctx.fillText(nm + "  " + (catSum[k] / total * 100).toFixed(1) + "%", lx + 16, ly + i * 16 + 9);
+  });
+}
+function drawBar(itemSum) {
+  var cv = $("cvBar"), sc = setupCanvas(cv), ctx = sc.ctx;
+  ctx.clearRect(0, 0, sc.w, sc.h);
+  var list = itemSum.slice().sort(function (a, b) { return b.amt - a.amt; });
+  if (!list.length) {
+    ctx.fillStyle = "#9aa7b8"; ctx.font = "13px Microsoft YaHei"; ctx.textAlign = "center";
+    ctx.fillText("暂无数据", sc.w / 2, sc.h / 2); return;
+  }
+  var padL = 10, padR = 92, padT = 10, padB = 10;
+  var maxV = Math.max.apply(null, list.map(function (x) { return x.amt; })) || 1;
+  var rowH = Math.min(26, Math.max(14, (sc.h - padT - padB) / list.length));
+  list.forEach(function (x, i) {
+    var y = padT + i * rowH, bw = (x.amt / maxV) * (sc.w - padL - padR);
+    ctx.fillStyle = PALETTE[i % PALETTE.length];
+    ctx.fillRect(padL, y + 3, Math.max(2, bw), rowH - 6);
+    ctx.fillStyle = "#4a5a72"; ctx.font = "11px Microsoft YaHei"; ctx.textAlign = "left";
+    ctx.fillText(x.name.length > 12 ? x.name.slice(0, 12) + "…" : x.name, padL, y + rowH - 5);
+    ctx.fillStyle = "#65738a"; ctx.textAlign = "right";
+    ctx.fillText(fmt0(x.amt), padL + Math.max(2, bw) + 6, y + rowH - 5);
+  });
+}
+function drawCharts(catSum, itemSum, total) { drawPie(catSum, total); drawBar(itemSum); }
+
+/* ---------------------------------------------------------------------
+   ⑫ 方案对比
+   --------------------------------------------------------------------- */
+function renderCompare() {
+  var list = state.schemes.map(function (s) { return { s: s, t: computeTotals(s) }; });
+  var act = list[state.active], html = "";
+  if (!list.length) { $("cmpWrap").innerHTML = '<div class="strip">没有方案。</div>'; return; }
+
+  /* 汇总对比 */
+  html += '<div class="cmpbox"><h4>一、方案总价对比</h4><table class="cmp"><thead><tr>' +
+    '<th>方案</th><th>费率库</th><th>项目</th><th>计费项数</th><th>实物工作费(元)</th><th>技术工作费(元)</th>' +
+    '<th>收费基准价(元)</th><th>浮动幅度</th><th>合同比例</th><th>最终收费(元)</th><th>较「' + esc(act.s.name) + '」</th></tr></thead><tbody>';
+  list.forEach(function (x, i) {
+    var d = x.t.final - act.t.final;
+    var pct = act.t.final ? (d / act.t.final * 100) : 0;
+    var cls = (i === state.active) ? ' class="best"' : '';
+    var diffTxt = (i === state.active) ? "—" : ((d >= 0 ? "+" : "") + fmt(d) + " 元（" + (pct >= 0 ? "+" : "") + pct.toFixed(1) + "%）");
+    html += '<tr><td class="l"' + cls + '>' + esc(x.s.name) + (i === state.active ? ' ★当前' : '') + '</td>' +
+      '<td>' + (x.s.src === "2002" ? "2002收费标准" : "2022成本信息") + '</td>' +
+      '<td class="l">' + esc(x.s.project || "—") + '</td>' +
+      '<td>' + x.t.n + '</td>' +
+      '<td class="n">' + fmt(x.t.work) + '</td>' +
+      '<td class="n">' + fmt(x.t.tech) + '</td>' +
+      '<td class="n">' + fmt(x.t.base) + '</td>' +
+      '<td>' + (num(x.s.floatPct) >= 0 ? "+" : "") + fmt0(x.s.floatPct) + '%</td>' +
+      '<td>' + fmt0(x.s.contractPct) + '%</td>' +
+      '<td class="n"><b>' + fmt(x.t.final) + '</b></td>' +
+      '<td class="n">' + diffTxt + '</td></tr>';
+  });
+  html += '</tbody></table></div>';
+
+  /* 分项对比 */
+  var rowsMap = {};
+  list.forEach(function (x, si) {
+    var ds = DATASETS[x.s.src];
+    ds.cats.forEach(function (cat) {
+      cat.items.forEach(function (it) {
+        if (!x.s.rows[it.id]) return;
+        var key = catShort(cat.name) + " · " + it.name + " [" + x.s.src + "]";
+        if (!rowsMap[key]) rowsMap[key] = { unit: it.unit, vals: [] };
+        rowsMap[key].vals[si] = { s: x.s, it: it, cat: cat };
+      });
+    });
+  });
+  var keys = Object.keys(rowsMap);
+  html += '<div class="cmpbox"><h4>二、分项金额对比（元）<span class="hint">　同名项在不同费率库下按「费率库 + 项目名」分别列出</span></h4>';
+  if (!keys.length) {
+    html += '<div class="hint">各方案都还没选计费项。</div>';
+  } else {
+    html += '<table class="cmp"><thead><tr><th class="l">计费项</th><th>单位</th>';
+    list.forEach(function (x) { html += '<th>' + esc(x.s.name) + '</th>'; });
+    html += '<th>最大差额</th></tr></thead><tbody>';
+    keys.forEach(function (k) {
+      var rm = rowsMap[k], vals = [];
+      html += '<tr><td class="l">' + esc(k) + '</td><td>' + esc(rm.unit) + '</td>';
+      var mn = null, mx = null;
+      list.forEach(function (x, si) {
+        var cell = rm.vals[si];
+        if (!cell) { html += '<td>—</td>'; vals.push(null); return; }
+        var r = x.s.rows[cell.it.id];
+        var cls = cell.it.rates ? (r.cls || cell.cat.diff[Math.floor((cell.cat.diff.length - 1) / 2)]) : "";
+        var o = x.s.rates[cell.it.id] || {};
+        var rate = cell.it.rates ? ((o[cls] != null) ? o[cls] : cell.it.rates[cls]) : ((o.v != null) ? o.v : cell.it.rate);
+        var cf = (r.coef == null || r.coef === "") ? 1 : num(r.coef);
+        var amt = r2(num(r.qty) * rate * cf);
+        if (mn === null || amt < mn) mn = amt;
+        if (mx === null || amt > mx) mx = amt;
+        vals.push(amt);
+        html += '<td class="n">' + fmt(amt) + '</td>';
+      });
+      var span = (mx !== null && mn !== null && mx > mn) ? fmt(mx - mn) : "—";
+      html += '<td class="n">' + span + '</td></tr>';
+    });
+    html += '</tbody></table>';
+  }
+  html += '</div>';
+
+  /* 分类对比 */
+  html += '<div class="cmpbox"><h4>三、分类金额对比（元）</h4><table class="cmp"><thead><tr><th class="l">类别</th>';
+  list.forEach(function (x) { html += '<th>' + esc(x.s.name) + '</th>'; });
+  html += '</tr></thead><tbody>';
+  var allCats = {};
+  list.forEach(function (x) {
+    DATASETS[x.s.src].cats.forEach(function (c) { allCats[catShort(c.name)] = c.id; });
+  });
+  var catKeys = Object.keys(allCats);
+  if (!catKeys.length) html += '<tr><td colspan="' + (list.length + 1) + '" class="hint">无</td></tr>';
+  catKeys.forEach(function (cn) {
+    html += '<tr><td class="l">' + esc(cn) + '</td>';
+    list.forEach(function (x) {
+      var found = null;
+      DATASETS[x.s.src].cats.forEach(function (c) { if (catShort(c.name) === cn) found = c; });
+      var v = found ? (x.t.catSum[found.id] || 0) : null;
+      html += '<td class="n">' + (v ? fmt(v) : "—") + '</td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+
+  $("cmpWrap").innerHTML = html;
+}
+
+/* ---------------------------------------------------------------------
+   ⑬ 导出 Excel（测量收费表版式）
+   --------------------------------------------------------------------- */
+function buildXlsx() {
+  var S = cur(), g = buildGrid(), lines = g.lines;
+  var sb = new XLSXW.StyleBook();
+  var B = { l: "thin", r: "thin", t: "thin", b: "thin" };
+  var ST = {
+    title: sb.xf({ font: { name: "宋体", size: 12, bold: true }, align: { h: "center", v: "center" } }),
+    note: sb.xf({ font: { name: "宋体", size: 9 }, border: { l: "thin", r: "thin" }, align: { h: "left", v: "center" } }),
+    th: sb.xf({ font: { name: "宋体", size: 9, bold: true }, border: { l: "thin", r: "thin", t: "double", b: "thin" }, align: { h: "center", v: "center" } }),
+    item: sb.xf({ font: { name: "宋体", size: 9 }, border: B, align: { h: "center", v: "center" } }),
+    num: sb.xf({ font: { name: "宋体", size: 9 }, border: B, align: { h: "center", v: "center" }, numFmt: "0.00" }),
+    grp: sb.xf({ font: { name: "宋体", size: 9, bold: true }, border: B, align: { h: "center", v: "center" } }),
+    grpnum: sb.xf({ font: { name: "宋体", size: 9, bold: true }, border: B, align: { h: "center", v: "center" }, numFmt: "#,##0.00" }),
+    lab: sb.xf({ font: { name: "宋体", size: 9, bold: true }, border: B, align: { h: "center", v: "center" } }),
+    pct: sb.xf({ font: { name: "宋体", size: 9 }, border: B, align: { h: "center", v: "center" }, numFmt: "0%" }),
+    ref: sb.xf({ font: { name: "宋体", size: 9 }, border: B, align: { h: "left", v: "center", wrap: true } })
+  };
+  function styleFor(c) {
+    if (c.cls === "grpnum") return ST.grpnum;
+    if (c.cls === "ref") return ST.ref;
+    if (c.cls === "grp" || c.cls === "lab") return ST.grp;
+    if (c.cls === "pct") return ST.pct;
+    if (c.cls === "num") return ST.num;
+    return ST.item;
+  }
+
+  var xrows = [], merges = [], CELLROW0 = 4;   /* 表头占 1-3 行，数据从第 4 行起 */
+  xrows.push({ h: 24.95, cells: [{ c: "A", v: "工程测量收费基准价计算表", s: ST.title, t: "s" }] });
+  xrows.push({ h: 24.95, cells: [{ c: "A", v: sheetNoteText(S), s: ST.note, t: "s" }] });
+  xrows.push({ h: 24.95, cells: [
+    { c: "A", v: "测量测试内容", s: ST.th, t: "s" }, { c: "E", v: "统计单位", s: ST.th, t: "s" },
+    { c: "F", v: "收费基价（元）", s: ST.th, t: "s" }, { c: "G", v: "数量", s: ST.th, t: "s" },
+    { c: "H", v: "附加系数", s: ST.th, t: "s" }, { c: "I", v: "小计（元）", s: ST.th, t: "s" },
+    { c: "J", v: "取费依据", s: ST.th, t: "s" }] });
+  merges.push("A1:J1", "A2:J2", "A3:D3");
+
+  lines.forEach(function (ln, i) {
+    var r = CELLROW0 + i;
+    var cells = [];
+    ln.cells.forEach(function (c) {
+      var col = XLSXW.colName(c.c0 + 1);
+      var v = c.v, t, f, calcv;
+      /* 公式只写在数值列（c0===5，即 F 列）上，其余单元格照常写文字/数字 */
+      var isValCol = (c.c0 === 5);
+      if (ln.tag.kind === "item" && c.key === "sub:" + ln.tag.id) { t = "f"; f = "F" + r + "*G" + r + "*H" + r; calcv = v; }
+      else if (ln.tag.kind === "grpsum" && c.key === "gsum:" + ln.tag.catId) { t = "f"; f = grpFormula(g, ln.tag.catId); calcv = v; }
+      else if (ln.tag.kind === "material" && isValCol) { t = "f"; f = grpRefs(g).join("+") || "0"; calcv = v; }
+      else if (ln.tag.kind === "base" && isValCol) { t = "f"; f = "ROUND(F" + (CELLROW0 + g.materialRow) + "*(1+F" + (CELLROW0 + g.techRow) + "),2)"; calcv = v; }
+      else if (ln.tag.kind === "floatafter" && isValCol) { t = "f"; f = "ROUND(F" + (CELLROW0 + g.baseRow) + "*(1+F" + (CELLROW0 + g.floatRow) + "),2)"; calcv = v; }
+      else if (ln.tag.kind === "final" && isValCol) { t = "f"; f = "ROUND(F" + (CELLROW0 + g.floatAmtRow) + "*F" + (CELLROW0 + g.contractRow) + ",2)"; calcv = v; }
+      else if (typeof v === "number" && isFinite(v)) { t = "n"; }
+      else { t = "s"; }
+      cells.push({ c: col, v: v, t: t, f: f, calc: calcv, s: styleFor(c) });
+      if (c.cs > 1 || c.rs > 1) {
+        var c1 = c.c0 + 1, c2 = c.c0 + c.cs, r2 = r + c.rs - 1;
+        if (c2 > c1 || r2 > r) merges.push(XLSXW.colName(c1) + r + ":" + XLSXW.colName(c2) + r2);
+      }
+    });
+    xrows.push({ h: 24.95, cells: cells });
+  });
+
+  var lastRow = CELLROW0 + lines.length - 1;
+  var lastRef = "A1:J" + lastRow;
+  var sheet = XLSXW.sheetXml(xrows, {
+    cols: [{ w: 10 }, { w: 15 }, { w: 10 }, { w: 9 }, { w: 8 }, { w: 11 }, { w: 9 }, { w: 9 }, { w: 13 }, { w: 36 }],
+    merges: merges, showGridLines: false, fitToPage: true, paperSize: 8, printArea: lastRef
+  });
+  return { bytes: XLSXW.build("工程测量收费", sb.xml(), sheet, "$A$1:$J$" + lastRow), lastRef: lastRef, lines: lines.length };
+}
+function grpFormula(g, catId) {
+  return grpRefs1(g, catId).join("+") || "0";
+}
+function grpRefs1(g, catId) {
+  var refs = [];
+  g.lines.forEach(function (ln, i) {
+    if (ln.tag.kind !== "item") return;
+    var cat = findCat(ln.tag.id);
+    if (cat && cat.id === catId) refs.push("I" + (4 + i));
+  });
+  return refs;
+}
+function grpRefs(g) {
+  var refs = [];
+  g.groupRows.forEach(function (ri, k) { refs.push("F" + (4 + ri)); });
+  return refs;
+}
+
+function doXlsx() {
+  try {
+    var out = buildXlsx();
+    var blob = new Blob([out.bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    var d = new Date();
+    var ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+    var name = (cur().project || "工程测量") + "_测量收费表_" + ymd + ".xlsx";
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+  } catch (e) {
+    alert("导出失败：" + (e && e.message ? e.message : e));
+  }
+}
+
+/* ---------------------------------------------------------------------
+   ⑭ 方案管理 / 导入导出 / 复制
+   --------------------------------------------------------------------- */
+function renderSchemeSel() {
+  var html = "";
+  state.schemes.forEach(function (s, i) {
+    html += '<option value="' + i + '"' + (i === state.active ? " selected" : "") + '>' +
+      (i + 1) + '. ' + esc(s.name) + '（' + (s.src === "2002" ? "2002标准" : "2022成本信息") + '）</option>';
+  });
+  $("schemeSel").innerHTML = html;
+}
+function switchScheme(i) {
+  state.active = i;
+  renderAll();
+}
+function newScheme() {
+  var n = prompt("新方案名称（费率库默认 2002，可稍后切换）", "方案" + (state.schemes.length + 1));
+  if (n == null) return;
+  state.schemes.push(blankScheme(n || ("方案" + (state.schemes.length + 1)), "2002"));
+  state.active = state.schemes.length - 1;
+  renderAll();
+}
+function copyScheme() {
+  var c = JSON.parse(JSON.stringify(cur()));
+  c.name = (c.name || "方案") + " 副本";
+  state.schemes.splice(state.active + 1, 0, normalizeScheme(c));
+  state.active++;
+  renderAll();
+}
+function renameScheme() {
+  var n = prompt("方案名称", cur().name || "");
+  if (n == null || !n.trim()) return;
+  cur().name = n.trim();
+  renderAll();
+}
+function delScheme() {
+  if (state.schemes.length <= 1) { alert("至少保留一个方案。"); return; }
+  if (!confirm("删除方案「" + cur().name + "」？其计费项与系数一并删除。")) return;
+  state.schemes.splice(state.active, 1);
+  state.active = Math.max(0, state.active - 1);
+  renderAll();
+}
+function doExportJson() {
+  var payload = { app: "工程测量计费工具", version: 2, exported: new Date().toISOString(),
+    schemes: state.schemes, active: state.active, diff: state.diff };
+  var blob = new Blob([JSON.stringify(payload, null, 1)], { type: "application/json" });
+  var d = new Date();
+  var ymd = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "工程测量计费方案_" + (cur().project || "项目") + "_" + ymd + ".json";
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function doImportJson(file) {
+  var rd = new FileReader();
+  rd.onload = function () {
+    try {
+      var o = JSON.parse(rd.result);
+      if (o && o.schemes && o.schemes.length) {
+        state.schemes = o.schemes.map(normalizeScheme);
+        state.active = 0; state.diff = o.diff || {};
+        state.openCats = o.openCats || {};
+      } else if (o && o.data) {                 /* 兼容 v2 导出的 json */
+        var sc = [];
+        ["2002", "2022"].forEach(function (k) {
+          var d = o.data[k];
+          if (d && d.rows && Object.keys(d.rows).length)
+            sc.push(normalizeScheme({ name: (k === "2002" ? "2002标准" : "2022成本信息"), src: k,
+              project: o.project, techPct: o.techPct, floatPct: o.floatPct, contractPct: o.contractPct,
+              rows: d.rows, rates: d.rates, chips: d.chips }));
+        });
+        if (!sc.length) throw new Error("empty");
+        state.schemes = sc; state.active = 0;
+      } else throw new Error("bad");
+      renderAll();
+      alert("导入成功，共 " + state.schemes.length + " 个方案。");
+    } catch (e) { alert("导入失败：文件格式不正确。"); }
+  };
+  rd.readAsText(file);
+}
+function doReset() {
+  if (!confirm("恢复默认状态？所有方案、勾选、改过的费率将清空。")) return;
+  try { localStorage.removeItem(LSKEY); localStorage.removeItem(LSKEY_OLD); } catch (e) { }
+  state = { ver: 3, active: 0, schemes: [blankScheme("方案1", "2002")], diff: {}, openCats: {} };
+  renderAll();
+}
+function doCopy() {
+  var S = cur(), t = totals(), ds = DATASETS[S.src];
+  var lines = [];
+  lines.push("工程测量收费基准价计算表");
+  lines.push(sheetNoteText(S));
+  lines.push("方案：" + S.name + "　费率库：" + ds.label);
+  lines.push("");
+  ds.cats.forEach(function (cat) {
+    var items = cat.items.filter(function (it) { return S.rows[it.id]; });
+    if (!items.length) return;
+    var gsum = 0;
+    items.forEach(function (it) {
+      var cls = itemCls(cat, it);
+      var a = itemAmt(cat, it); gsum += a;
+      lines.push(catShort(cat.name) + " · " + it.name + (cls ? "（" + cls + "）" : "") + "　" +
+        num(S.rows[it.id].qty) + " " + it.unit + " × " + fmt0(curRate(it.id, cls)) + " 元 × " + fmt0(coefOf(it.id)) +
+        " = " + fmt(a) + " 元　｜　" + refText(cat, it));
+    });
+    lines.push("　　" + catShort(cat.name) + "实物工作收费：" + fmt(gsum) + " 元");
+  });
+  lines.push("");
+  lines.push("技术工作费收费比例：" + fmt0(t.techPct) + "%　→　" + fmt(t.tech) + " 元");
+  lines.push("工程测量实物工作收费：" + fmt(t.work) + " 元");
+  lines.push("工程测量收费基准价：" + fmt(t.base) + " 元");
+  lines.push("浮动幅度：" + (t.floatPct >= 0 ? "+" : "") + fmt0(t.floatPct) + "%　→　浮动后收费：" + fmt(t.floated) + " 元");
+  lines.push("合同收费比例：" + fmt0(t.contractPct) + "%　→　最终收费：" + fmt(t.final) + " 元");
+  lines.push("金额大写：人民币 " + toCNY(t.final));
+  var txt = lines.join("\n");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function () { alert("已复制到剪贴板"); },
+      function () { fallbackCopy(txt); });
+  } else fallbackCopy(txt);
+}
+function fallbackCopy(txt) {
+  var ta = document.createElement("textarea");
+  ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); alert("已复制到剪贴板"); } catch (e) { alert("复制失败，请手动选择。"); }
+  ta.remove();
+}
+
+/* ---------------------------------------------------------------------
+   ⑮ 说明文本
+   --------------------------------------------------------------------- */
+function helpHtml() {
+  return '' +
+'<b>一、计算链（与《工程勘察设计收费标准》2002 修订本一致）</b>' +
+'<div class="eq">工程测量收费基准价 ＝ 实物工作收费 ＋ 技术工作收费</div>' +
+'<div class="eq">实物工作收费 ＝ 收费基价 × 数量 × 附加调整系数</div>' +
+'<div class="eq">技术工作收费 ＝ 实物工作收费 × 技术工作费比例（工程测量 22%）</div>' +
+'<div class="eq">浮动后收费 ＝ 收费基准价 × (1 ± 浮动幅度)</div>' +
+'<div class="eq">最终收费 ＝ 浮动后收费 × 合同收费比例</div>' +
+'<b>二、输出格式</b>' +
+'<ul>' +
+'<li>「计费明细」标签页即为<b>测量收费表</b>版式：A1 大标题、A2 取费依据说明、表头「测量测试内容｜统计单位｜收费基价（元）｜数量｜附加系数｜小计（元）｜取费依据」，大类名竖排合并、每个计费项占两行（复杂程度／等级·图纸比例），末尾以「技术工作费收费比例 → 工程测量实物工作收费 → 工程测量收费基准价」收口。</li>' +
+'<li><b>导出 Excel</b> 生成的是真正的 .xlsx，合并单元格、宋体字号、边框（表头上双线）、列宽、打印区域与网页完全一致，公式写入单元格且带缓存值，可直接存档或发人。</li>' +
+'<li><b>打印</b> 只输出收费表本体（隐藏左侧操作区与合计卡片），A3 纵向、自适应一页宽。</li>' +
+'</ul>' +
+'<b>三、附加调整系数</b>' +
+'<ul>' +
+'<li>点击系数 chip 会按 1.0.8 条把该系数应用到本方案全部已选计费项；多个系数按「各附加调整系数相加 − 系数个数 + 1」合成综合系数，<b>不连乘</b>。</li>' +
+'<li>2002 库（表2.2-3 地面测量）：三角（边）不造标 0.60、连接原有三角点 0.50、房顶标志墙上水准 0.50、三角高程 1.20、GPS C/D/E 级不造标 0.60、建立施工方格网导线点 0.60、检验方格网导线点稳定性 0.48、航测陆测地形图 0.70、汇水面积测量 0.40、带状地形（图面宽&lt;20cm）1.30、地形图修测 1.10、覆盖或隐蔽程度&gt;60% 1.2~1.5、绘制1:200大样图 1.60、数字化测绘 1.50。</li>' +
+'<li>2022 库（表6.1.4）：带状（图上宽≤1dm）1.30、（1dm＜宽≤2.5dm）1.15、无人机外业航拍 2.00、小面积 1.30、修测 1.30、长迁 1.03/1.06/1.08、面积系数＝1 + 0.8×(实际面积−标准面积)/标准面积。</li>' +
+'<li>2022 库（表6.2 控制测量注）：利用已有控制点标志 0.60、埋设简易标石 0.70。</li>' +
+'<li class="warn">提醒：多个附加调整系数同时适用时，按《使用手册》1.0.8 条「各附加调整系数相加，减去系数个数，加上定值 1」计算（即 1 + Σ(系数−1)），<b>不连乘</b>。例：0.60、1.30、1.50 三个系数 → 0.60+1.30+1.50−3+1 = 1.40。</li>' +
+'</ul>' +
+'<b>四、困难程度判别</b>' +
+'<ul>' +
+'<li>按《使用手册》表1.5.2.1，对「地形、通视、通行、地物」四因素各按简单/中等/复杂赋 1/2/3 分；合计 ≤5 为简单（Ⅰ类）、6~9 为中等（Ⅱ类）、≥10 为复杂（Ⅲ类）。</li>' +
+'<li>判别结果会写进「取费依据」列（如「据表2.2-2，复杂程度赋分为6分，属于中等类别」），并可一键应用到本方案已选计费项。</li>' +
+'</ul>' +
+'<b>五、多方案对比</b>' +
+'<ul>' +
+'<li>可建多套方案，每套独立保存费率库、计费项、数量、系数、技术工作费比例、浮动幅度、合同比例。</li>' +
+'<li>典型用法：方案1 用 2002 收费标准、方案2 用 2022 成本要素信息；或同一费率库下比较「不下浮 / 76% 下浮」「不同附加系数」的报价。</li>' +
+'<li>「方案对比」标签页给出总价对比（含较基准方案差额与增幅）、分项金额对比、分类金额对比。</li>' +
+'</ul>' +
+'<b>六、数据来源与核对状态</b>' +
+'<ul>' +
+'<li><b>2002收费标准（工程测量）</b>：控制测量、地形测量已按修订本第 2.2 节复核基价与复杂程度；其余条目为可编辑的项目费率草稿，仅供参考，须按原表或合同确认。</li>' +
+'<li><b>2022成本要素信息（参考）</b>：核对于本地资料《工程勘察服务成本要素信息（2022版）》工程测量章，含控制测量、地形测量、内陆水域、无人机航摄内外业、地面三维激光扫描、线路测量、规划测量、其他测量。成本已含税费与企业利润，故技术工作费比例为 0。</li>' +
+'<li>所有费率、数量、系数修改自动存到浏览器本地；「导出方案 JSON」可备份或换电脑导入。</li>' +
+'</ul>';
+}
+
+/* ---------------------------------------------------------------------
+   ⑯ 事件绑定与总渲染
+   --------------------------------------------------------------------- */
+function renderAll() {
+  var S = cur(), ds = DATASETS[S.src];
+  renderSchemeSel();
+  $("schName").value = S.name || "";
+  $("prj").value = S.project || "";
+  $("srcSel").value = S.src;
+  $("techPct").value = S.techPct;
+  $("floatPct").value = S.floatPct;
+  $("contractPct").value = S.contractPct;
+  $("techHint").textContent = (S.src === "2002") ? "2002标准：工程测量 22%" : "2022成本信息已含税费利润，取 0";
+  $("srcNote").textContent = "费率库：" + ds.label + "｜" + ds.note;
+  if (!state.diff) state.diff = {};
+  $("diffSug").textContent = "四因素赋分 简单1/中等2/复杂3；≤5 简单(Ⅰ)、6~9 中等(Ⅱ)、≥10 复杂(Ⅲ)";
+  renderChips();
+  renderCats();
+  renderSheet();
+  calc();
+  if (!$("diffPanel").classList.contains("hide")) renderDiff();
+  if (!$("pane-compare").classList.contains("hide")) renderCompare();
+  saveState();
+}
+function bind() {
+  $("schemeSel").onchange = function () { switchScheme(parseInt(this.value, 10) || 0); };
+  $("btnSchemeNew").onclick = newScheme;
+  $("btnSchemeCopy").onclick = copyScheme;
+  $("btnSchemeRename").onclick = renameScheme;
+  $("btnSchemeDel").onclick = delScheme;
+  $("schName").oninput = function () { cur().name = this.value; renderSchemeSel(); saveState(); };
+  $("prj").oninput = function () { cur().project = this.value; $("sheetNote").textContent = sheetNoteText(cur()); saveState(); };
+  $("srcSel").onchange = function () {
+    cur().src = this.value;
+    cur().techPct = DATASETS[this.value].techPct;
+    cur().chips = null;   // 切换费率库后重置附加调整系数，改用新库默认系数
+    renderAll();
+  };
+  $("techPct").oninput = function () { cur().techPct = num(this.value); renderSheet(); calc(); saveState(); };
+  $("floatPct").oninput = function () { cur().floatPct = num(this.value); renderSheet(); calc(); saveState(); };
+  $("contractPct").oninput = function () { cur().contractPct = this.value; renderSheet(); calc(); saveState(); };
+  $("btnXlsx").onclick = doXlsx;
+  $("btnPrint").onclick = function () { window.print(); };
+  $("btnExport").onclick = doExportJson;
+  $("btnImport").onclick = function () { $("fileIn").click(); };
+  $("fileIn").onchange = function () { if (this.files[0]) doImportJson(this.files[0]); this.value = ""; };
+  $("btnReset").onclick = doReset;
+  $("btnCopy").onclick = doCopy;
+  $("btnClear").onclick = function () {
+    if (!confirm("清空本方案全部计费项？")) return;
+    cur().rows = {}; renderAll();
+  };
+  var tabs = document.querySelectorAll(".tab");
+  Array.prototype.forEach.call(tabs, function (tb) {
+    tb.onclick = function () {
+      Array.prototype.forEach.call(tabs, function (x) { x.classList.remove("on"); });
+      tb.classList.add("on");
+      Array.prototype.forEach.call(document.querySelectorAll(".pane"), function (p) { p.classList.add("hide"); });
+      $("pane-" + tb.dataset.p).classList.remove("hide");
+      if (tb.dataset.p === "chart") calc();
+      if (tb.dataset.p === "compare") renderCompare();
+    };
+  });
+  window.addEventListener("resize", function () {
+    if (!$("pane-chart").classList.contains("hide")) calc();
+  });
+}
+
+/* ---------------------------------------------------------------------
+   ⑰ 启动
+   --------------------------------------------------------------------- */
+loadState();
+bind();
+$("helpBody").innerHTML = helpHtml();
+renderAll();
+</script>
+</body>
+</html>
